@@ -734,6 +734,10 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .st-toast.on{opacity:1;transform:translate(-50%,0)}
 #ayat .ar{zoom:var(--arz,1)}
 .rm *,.rm *::before,.rm *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+.st-av{position:relative;border:0;padding:0;cursor:pointer;overflow:hidden}
+.st-av em{position:absolute;left:0;right:0;bottom:0;padding:3px 0 5px;background:rgba(0,0,0,.45);font:600 10px Inter,system-ui;font-style:normal;color:#fff}
+#acctBtn.photo{background-size:cover;background-position:center}
+#acctBtn.photo::before,#acctBtn.photo::after{display:none}
 
   
 </style>
@@ -1507,7 +1511,7 @@ setTimeout(function(){loadReactions()},6000);
   },2000);
 })();
 </script>
-  
+
 <script>
 /* ===== PENGATURAN (tempel dalam <script> sendiri sebelum </body>) ===== */
 ;(function(){
@@ -1533,12 +1537,37 @@ setTimeout(function(){loadReactions()},6000);
   const g=(t,h)=>`<h4>${t}</h4><div class="st-g">${h}</div>`;
   const r=(l,x,s)=>`<div class="st-r"><span>${l}${s?`<small>${s}</small>`:''}</span>${x||''}</div>`;
   function toast(t){const e=$('#stToast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),2000)}
+  /* foto profil */
+  const AVK='hz_av';
+  const avUrl=()=>{try{const l=localStorage.getItem(AVK);if(l)return l}catch(e){}const A=window.hzAcct&&hzAcct();return(A&&A.user&&A.user.photo)||''};
+  window.hzAvatar=avUrl;
+  function applyAv(){const b=$('#acctBtn'),u=avUrl(),w=u?'url("'+u+'")':'';if(b.dataset.av===w)return;b.dataset.av=w;b.style.backgroundImage=w;b.classList.toggle('photo',!!u)}
+  function squash(f,n){n=n||256;return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=n;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca.'));im.src=u})}
+  async function pickAv(f){
+    try{
+      toast('Memproses foto…');
+      const d=await squash(f);
+      try{localStorage.setItem(AVK,d)}catch(e){}
+      applyAv();render();
+      const A=window.hzAcct&&hzAcct();
+      if(!A)return toast('Foto tersimpan di perangkat ini');
+      const x=await bridge('saveAvatar',{utoken:A.token,image:d});
+      if(x&&x.ok){A.user.photo=x.photo;try{localStorage.setItem('hz_u',JSON.stringify(A))}catch(e){}toast('Foto tersimpan')}
+      else toast((x&&x.message)||'Foto tersimpan di perangkat ini');
+    }catch(x){toast(x.message||'Gagal memproses foto')}
+  }
+  async function delAv(){
+    try{localStorage.removeItem(AVK)}catch(e){}
+    const A=window.hzAcct&&hzAcct();
+    if(A){try{await bridge('saveAvatar',{utoken:A.token,image:''});A.user.photo='';localStorage.setItem('hz_u',JSON.stringify(A))}catch(e){}}
+    applyAv();render();toast('Foto dihapus');
+  }
   function render(){
-    const top=st.scrollTop,u=(typeof user==='object'&&user)||{},A=window.hzAcct&&hzAcct();
+    const av=avUrl(),top=st.scrollTop,u=(typeof user==='object'&&user)||{},A=window.hzAcct&&hzAcct();
     const nm=(u.name||'').trim(),ini=(nm||'T')[0].toUpperCase();
     const roles=ROLES.includes(u.role)||!u.role?ROLES:ROLES.concat(u.role);
     let h='';
-    h+=g('Profil',`<div class="st-av">${esc(ini)}</div>
+    h+=g('Profil',`<button type="button" class="st-av" data-a="av" style="${av?'background-image:url('+esc(av)+')':''}">${av?'':esc(ini)}<em>Ubah foto</em></button><input type="file" id="stFile" accept="image/*" hidden>${av?'<button type="button" class="st-btn ghost" data-a="avdel" style="margin:8px 0 4px">Hapus foto</button>':''}
       <label class="st-f"><span>Nama</span><input id="stName" maxlength="40" value="${esc(nm)}" autocomplete="name"></label>
       <label class="st-f"><span>Sapaan</span><input id="stTitle" maxlength="20" list="stTl" value="${esc(u.title||'')}"><datalist id="stTl">${TITLES.map(t=>`<option value="${t}">`).join('')}</datalist></label>
       <label class="st-f"><span>Saya adalah</span><select id="stRole">${roles.map(x=>`<option ${x===u.role?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
@@ -1578,6 +1607,8 @@ setTimeout(function(){loadReactions()},6000);
   let tm=0;const reload=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(typeof loadTimes==='function')loadTimes()},700)};
   body.addEventListener('click',async e=>{
     const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+    if(a==='av')return $('#stFile').click();
+    if(a==='avdel')return delAv();
     if(a==='prof'){
       const nm=$('#stName').value.trim();if(!nm)return toast('Nama tidak boleh kosong');
       user.name=nm;user.title=$('#stTitle').value.trim();user.role=$('#stRole').value;
@@ -1607,6 +1638,7 @@ setTimeout(function(){loadReactions()},6000);
   });
   body.addEventListener('change',e=>{
     const t=e.target;
+    if(t.id==='stFile'){if(t.files&&t.files[0])pickAv(t.files[0]);t.value='';return}
     if(t.id==='stM'){S.m=+t.value;put();reload()}
     else if(t.id==='stC'&&t.value!==''){
       const c=CITIES[+t.value];loc={n:c[0],lat:c[1],lng:c[2]};
@@ -1618,6 +1650,8 @@ setTimeout(function(){loadReactions()},6000);
     else if(t.dataset.np){S.np[t.dataset.np]=t.checked?1:0;put()}
   });
   body.addEventListener('input',e=>{if(e.target.id==='stZ'){S.z=+e.target.value;put();look()}});
+  applyAv();
+  new MutationObserver(applyAv).observe($('#acctBtn'),{attributes:true,attributeFilter:['class','data-i']});
   /* buka & tutup */
   function open(){st.hidden=false;document.body.style.overflow='hidden';render();try{history.pushState({s:1},'')}catch(e){}}
   function close(){if(st.hidden)return;st.hidden=true;document.body.style.overflow=''}
