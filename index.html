@@ -738,6 +738,26 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .st-av em{position:absolute;left:0;right:0;bottom:0;padding:3px 0 5px;background:rgba(0,0,0,.45);font:600 10px Inter,system-ui;font-style:normal;color:#fff}
 #acctBtn.photo{background-size:cover;background-position:center}
 #acctBtn.photo::before,#acctBtn.photo::after{display:none}
+/* ===== Bagikan berita ===== */
+.rx [data-sh]{margin-left:auto}
+.shr{position:fixed;inset:0;z-index:365;background:rgba(5,20,18,.6);display:flex;align-items:flex-end;justify-content:center}
+.shr[hidden]{display:none}
+.shr-card{width:100%;max-width:520px;max-height:94vh;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;animation:aU .28s var(--ease);font-family:Inter,system-ui,sans-serif}
+.shr-h{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font:700 16px Inter,system-ui;color:#103B36;border-bottom:1px solid #eef2f0;z-index:1}
+.shr-h button{border:0;background:none;font-size:16px;color:#8a9893}
+.shr-body{padding:14px 18px calc(20px + env(safe-area-inset-bottom))}
+.shr-pv{position:relative;width:176px;margin:4px auto 12px;border-radius:16px;overflow:hidden;background:#0c2a27;box-shadow:0 8px 24px rgba(16,59,54,.25);aspect-ratio:9/16}
+.shr-pv canvas{display:block;width:100%;height:100%}
+.shr-pv p{position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#fff;font:500 12px Inter,system-ui;text-align:center;padding:10px;background:#0c2a27}
+.shr-pv.ok p{display:none}
+.shr-chips{display:flex;justify-content:center;gap:8px;margin-bottom:14px}
+.shr-chips button{border:1px solid #dfe6e3;background:#f7f9f8;color:#103B36;border-radius:99px;padding:7px 16px;font:600 13px Inter,system-ui}
+.shr-chips button.on{background:#103B36;color:#fff;border-color:#103B36}
+.shr-b{width:100%;box-sizing:border-box;margin:0 0 8px;padding:13px;border:0;border-radius:14px;background:#eef2f0;color:#103B36;font:600 14px Inter,system-ui}
+.shr-b.main{background:#103B36;color:#fff}
+.shr-b:disabled{opacity:.5}
+.shr-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shr-n{margin:6px 4px 0;font-size:11.5px;line-height:1.55;color:#8a9893;text-align:center}
 
   
 </style>
@@ -834,6 +854,20 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
     <h2>Berita & kegiatan</h2><div id="newsList"><p class="muted">Memuat…</p></div>
   </section>
 </main>
+
+<div class="shr" id="shr" hidden>
+  <div class="shr-card">
+    <div class="shr-h"><b>Bagikan berita</b><button id="shrX" aria-label="Tutup">✕</button></div>
+    <div class="shr-body">
+      <div class="shr-pv"><canvas id="shrCv" width="1080" height="1920"></canvas><p id="shrWait">Menyiapkan gambar…</p></div>
+      <div class="shr-chips" id="shrChips"><button class="on" data-s="dark">Gelap</button><button data-s="hijau">Hijau</button></div>
+      <button class="shr-b main" id="shrS" disabled>Bagikan gambar (Story, WhatsApp, Instagram…)</button>
+      <button class="shr-b" id="shrW">Kirim ke kontak WhatsApp</button>
+      <div class="shr-two"><button class="shr-b" id="shrD" disabled>Simpan gambar</button><button class="shr-b" id="shrL">Salin link</button></div>
+      <p class="shr-n">Untuk Story: pilih Instagram atau WhatsApp dari menu bagikan, lalu pilih Story/Status. Gambar berukuran 1080 × 1920 (potret).</p>
+    </div>
+  </div>
+</div>
 
 <div class="st" id="st" hidden>
   <div class="st-bar"><button id="stX" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b>Pengaturan</b><span></span></div>
@@ -1658,6 +1692,132 @@ setTimeout(function(){loadReactions()},6000);
   $('#acctBtn').addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();open()},true);
   $('#stX').onclick=()=>{history.state&&history.state.s?history.back():close()};
   addEventListener('popstate',close);
+})();
+</script>
+  
+<script>
+/* ===== BAGIKAN BERITA (tempel dalam <script> sendiri sebelum </body>, setelah feed.js) ===== */
+;(function(){
+  const W=1080,H=1920,FONT='Inter,"Segoe UI",system-ui,-apple-system,sans-serif';
+  const ISH='<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>';
+  /* tombol bagikan di baris like/komentar */
+  const _rb=window.rxBar;
+  window.rxBar=id=>_rb(id).replace(/<\/div>$/,'<button type="button" data-sh="'+esc(id)+'" aria-label="Bagikan">'+ISH+'</button></div>');
+  /* ---------- gambar ---------- */
+  const cache={};
+  const loadImg=s=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>no(new Error('img'));i.src=s});
+  async function bgOf(n){
+    const u=(n.images||[])[0];if(!u)return null;
+    if(cache[n.id])return cache[n.id];
+    let im=null;
+    try{im=await loadImg(u)}catch(e){
+      try{const r=await bridge('getNewsImage',{newsId:n.id,index:0});if(r&&r.ok)im=await loadImg(r.data)}catch(x){}
+    }
+    if(im)cache[n.id]=im;return im;
+  }
+  const cover=(c,im,x,y,w,h)=>{const r=Math.max(w/im.width,h/im.height),dw=im.width*r,dh=im.height*r;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);c.restore()};
+  const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+  function lines(c,t,maxW){
+    const w=t.split(/\s+/).filter(Boolean),out=[];let l='';
+    w.forEach(x=>{const k=l?l+' '+x:x;if(c.measureText(k).width<=maxW||!l)l=k;else{out.push(l);l=x}});
+    if(l)out.push(l);return out;
+  }
+  function title(c,t,maxW,maxL,s0,s1){
+    let s=s0,L;
+    for(;s>=s1;s-=4){c.font='800 '+s+'px '+FONT;L=lines(c,t,maxW);if(L.length<=maxL)break}
+    if(L.length>maxL){L=L.slice(0,maxL);let z=L[maxL-1];while(c.measureText(z+'…').width>maxW&&z.length>1)z=z.slice(0,-1);L[maxL-1]=z+'…'}
+    return{s:s,L:L};
+  }
+  function head(c,logo,y){
+    c.save();c.beginPath();c.arc(70+50,y+50,50,0,Math.PI*2);c.closePath();c.fillStyle='#fff';c.fill();c.clip();
+    if(logo)c.drawImage(logo,70+6,y+6,88,88);c.restore();
+    c.textBaseline='alphabetic';c.fillStyle='#fff';c.font='800 42px '+FONT;c.fillText('MY HAMZA APP',196,y+46);
+    c.fillStyle='rgba(255,255,255,.78)';c.font='500 27px '+FONT;c.fillText('Majelis Asy-Syifaa wal Marzuuqiyyah',196,y+86);
+  }
+  function foot(c){
+    const y=H-70-118;rr(c,70,y,940,118,34);c.fillStyle='rgba(255,255,255,.14)';c.fill();
+    c.fillStyle='rgba(255,255,255,.78)';c.font='500 27px '+FONT;c.fillText('Baca selengkapnya di',110,y+46);
+    c.fillStyle='#fff';c.font='800 38px '+FONT;c.fillText(location.host,110,y+92);
+    return y;
+  }
+  function tag(c,t,y){
+    c.font='800 30px '+FONT;const w=c.measureText(t.toUpperCase()).width+56;
+    rr(c,70,y,w,62,14);c.fillStyle='#C9A96A';c.fill();c.fillStyle='#103B36';c.fillText(t.toUpperCase(),98,y+43);
+  }
+  async function render(n,style){
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+    const bg=await bgOf(n),logo=await loadImg('logo.png').catch(()=>null);
+    const tt=ttl(n),dt=(n.pubDate?fmt(n.pubDate):'')+(n.publisher?(n.pubDate?' · ':'')+n.publisher:'');
+    c.textBaseline='alphabetic';
+    if(style==='hijau'){
+      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#14524a');g.addColorStop(1,'#082b27');c.fillStyle=g;c.fillRect(0,0,W,H);
+      head(c,logo,80);
+      c.save();rr(c,70,250,940,860,48);c.clip();
+      if(bg)cover(c,bg,70,250,940,860);else{c.fillStyle='#0c2a27';c.fillRect(70,250,940,860);if(logo){c.globalAlpha=.25;c.drawImage(logo,380,570,320,320);c.globalAlpha=1}}
+      c.restore();
+      const fy=foot(c);
+      c.font='500 34px '+FONT;c.fillStyle='rgba(255,255,255,.8)';c.fillText(dt,70,fy-34);
+      const T=title(c,tt,940,4,76,52),lh=T.s*1.24,top=fy-34-60-T.L.length*lh;
+      tag(c,n.category||'Berita',Math.max(1140,top-96));
+      c.fillStyle='#fff';c.font='800 '+T.s+'px '+FONT;T.L.forEach((l,i)=>c.fillText(l,70,Math.max(1140,top-96)+62+60+T.s+i*lh-T.s*.2));
+    }else{
+      c.fillStyle='#07201d';c.fillRect(0,0,W,H);
+      if(bg)cover(c,bg,0,0,W,H);else{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b5b52');g.addColorStop(1,'#07201d');c.fillStyle=g;c.fillRect(0,0,W,H);if(logo){c.globalAlpha=.22;c.drawImage(logo,340,560,400,400);c.globalAlpha=1}}
+      let g=c.createLinearGradient(0,0,0,520);g.addColorStop(0,'rgba(5,18,16,.85)');g.addColorStop(1,'rgba(5,18,16,0)');c.fillStyle=g;c.fillRect(0,0,W,520);
+      g=c.createLinearGradient(0,820,0,H);g.addColorStop(0,'rgba(5,18,16,0)');g.addColorStop(.55,'rgba(5,18,16,.9)');g.addColorStop(1,'rgba(5,18,16,.97)');c.fillStyle=g;c.fillRect(0,820,W,H-820);
+      head(c,logo,80);
+      const fy=foot(c);
+      c.font='500 34px '+FONT;c.fillStyle='rgba(255,255,255,.82)';c.fillText(dt,70,fy-34);
+      const T=title(c,tt,940,5,84,56),lh=T.s*1.22,top=fy-34-64-T.L.length*lh;
+      tag(c,n.category||'Berita',top-96);
+      c.fillStyle='#fff';c.font='800 '+T.s+'px '+FONT;T.L.forEach((l,i)=>c.fillText(l,70,top+T.s+i*lh-T.s*.15));
+    }
+    return cv;
+  }
+  /* ---------- sheet ---------- */
+  const box=$('#shr');let N=null,STYLE='dark',FILE=null,BLOB=null,seq=0;
+  const link=()=>location.origin+'/?berita='+encodeURIComponent(N.id);
+  const say=t=>{const e=$('#shrWait');e.textContent=t};
+  async function build(){
+    const my=++seq;FILE=null;BLOB=null;$('#shrS').disabled=true;$('#shrD').disabled=true;
+    const pv=$('.shr-pv');pv.classList.remove('ok');say('Menyiapkan gambar…');
+    try{
+      const cv=await render(N,STYLE);if(my!==seq)return;
+      const p=$('#shrCv');p.getContext('2d').clearRect(0,0,W,H);p.getContext('2d').drawImage(cv,0,0);
+      BLOB=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
+      if(!BLOB)throw new Error('x');
+      FILE=new File([BLOB],'berita-hamza.jpg',{type:'image/jpeg'});
+      pv.classList.add('ok');$('#shrS').disabled=false;$('#shrD').disabled=false;
+    }catch(e){say('Gambar tidak bisa dibuat. Coba lagi atau salin link.')}
+  }
+  function open(n){N=n;box.hidden=false;document.body.style.overflow='hidden';build()}
+  function close(){box.hidden=true;document.body.style.overflow=''}
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-sh]');if(!b)return;
+    e.stopPropagation();e.preventDefault();
+    const n=NM.find(x=>x.id===b.dataset.sh);if(n)open(n);
+  },true);
+  $('#shrX').onclick=close;
+  box.addEventListener('click',e=>{if(e.target===box)close()});
+  $('#shrChips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;STYLE=b.dataset.s;$$('#shrChips button').forEach(x=>x.classList.toggle('on',x===b));build()});
+  const msg=()=>ttl(N)+'\n'+link();
+  $('#shrS').onclick=async()=>{
+    if(!FILE)return;
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[FILE]}))await navigator.share({files:[FILE],title:ttl(N),text:msg()});
+      else download();
+    }catch(e){}
+  };
+  function download(){const a=document.createElement('a');a.href=URL.createObjectURL(BLOB);a.download='berita-hamza.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  $('#shrD').onclick=()=>{if(BLOB)download()};
+  $('#shrW').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(msg()),'_blank')};
+  $('#shrL').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('#shrL').textContent='Tersalin ✓';setTimeout(()=>$('#shrL').textContent='Salin link',1800)}catch(e){prompt('Salin link ini:',link())}};
+  /* buka berita dari link ?berita=ID */
+  const want=new URLSearchParams(location.search).get('berita');
+  if(want){
+    const _b=bridge;let done=false;
+    bridge=function(a){const q=_b.apply(this,arguments);if(a==='getPublicNews'&&!done)q.then(r=>{const n=r&&r.ok&&(r.news||[]).find(x=>x.id===want);if(n&&typeof openDet==='function'){done=true;setTimeout(()=>{openDet(n);try{history.replaceState(null,'',location.pathname)}catch(e){}},400)}}).catch(()=>{});return q};
+  }
 })();
 </script>
 
