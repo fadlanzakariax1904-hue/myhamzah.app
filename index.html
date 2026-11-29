@@ -693,6 +693,48 @@ body:has(#sh:not([hidden])) :is(header.top,#acctBtn){display:none}
 .det-body img{max-width:100%;height:auto}
 .cm-i p{overflow-wrap:anywhere}
 body:has(#v-kiblat:not(.hidden)){overflow:hidden}
+
+/* ===== Pengaturan ===== */
+.st{position:fixed;inset:0;z-index:70;background:#F5F5F7;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif;color:#1c2b26;animation:aU .28s var(--ease)}
+.st[hidden]{display:none}
+.st-bar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;background:#103B36;color:#fff}
+.st-bar b{text-align:center;font:700 16px Inter,system-ui}
+.st-bar button{width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;padding:0}
+.st-bar svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.st-body{max-width:560px;margin:0 auto;padding:6px 16px calc(40px + env(safe-area-inset-bottom))}
+.st-body h4{margin:22px 6px 8px;font:700 11.5px Inter,system-ui;letter-spacing:.8px;text-transform:uppercase;color:#7a8883}
+.st-g{background:#fff;border-radius:18px;padding:4px 16px;box-shadow:0 1px 0 rgba(16,59,54,.04)}
+.st-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:8px 0;border-bottom:1px solid #eef2f0;font-size:14.5px}
+.st-r:last-child{border-bottom:0}
+.st-r>span{flex:1;min-width:0}
+.st-r small{display:block;color:#8a9893;font-size:12px;margin-top:2px}
+.st-r a{color:#103B36;text-decoration:none;font-weight:600}
+.st-b{width:100%;box-sizing:border-box}
+.st-av{width:64px;height:64px;border-radius:50%;background:#103B36;color:#fff;display:grid;place-items:center;font:700 26px Inter,system-ui;margin:14px auto 4px;background-size:cover;background-position:center}
+.st-f{display:block;margin:10px 0}
+.st-f span{display:block;font-size:11.5px;color:#6b7a75;margin-bottom:5px}
+.st-f input,.st-f select,.st-sel{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dfe6e3;border-radius:12px;font:14.5px Inter,system-ui;background:#f7f9f8;outline:none;color:#1c2b26}
+.st-f input:focus,.st-f select:focus,.st-sel:focus{border-color:#103B36;background:#fff}
+.st-btn{width:100%;margin:6px 0 12px;padding:12px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui;transition:transform .15s var(--ease)}
+.st-btn:active{transform:scale(.98)}
+.st-btn.ghost{background:#eef2f0;color:#103B36}
+.st-btn.red{background:#fdecec;color:#b3261e}
+.st-step{display:flex;align-items:center;gap:10px}
+.st-step button{width:30px;height:30px;border:0;border-radius:50%;background:#eef2f0;color:#103B36;font:700 17px/1 Inter,system-ui;padding:0}
+.st-step i{min-width:46px;text-align:center;font:600 13.5px Inter,system-ui;font-style:normal;font-variant-numeric:tabular-nums}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#d5ddda;transition:background .2s var(--ease)}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--ease)}
+.sw input:checked+i{background:#103B36}.sw input:checked+i::after{transform:translateX(18px)}
+.st-pv{zoom:var(--arz,1);direction:rtl;text-align:center;font:400 24px/1.9 "Amiri","Scheherazade New","Traditional Arabic",serif;padding:8px 0;color:#103B36}
+.st-note{font-size:12px;color:#8a9893;line-height:1.55;margin:8px 4px 0}
+.st-priv{font-size:13px;line-height:1.65;color:#4a5c56;padding:6px 0 12px}
+.st-toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#103B36;color:#fff;font:600 13px Inter,system-ui;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:all .25s var(--ease);z-index:5}
+.st-toast.on{opacity:1;transform:translate(-50%,0)}
+#ayat .ar{zoom:var(--arz,1)}
+.rm *,.rm *::before,.rm *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+
   
 </style>
 </head>
@@ -789,6 +831,12 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
   </section>
 </main>
 
+<div class="st" id="st" hidden>
+  <div class="st-bar"><button id="stX" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><b>Pengaturan</b><span></span></div>
+  <div class="st-body" id="stBody"></div>
+  <div class="st-toast" id="stToast"></div>
+</div>
+
 <div class="sv" id="sh" data-ph="night" hidden>
   <svg class="sv-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><mask id="svm"><rect width="400" height="800" fill="#fff"/><circle cx="216" cy="272" r="42" fill="#000"/></mask></defs>
@@ -873,7 +921,7 @@ function showLoc(){$$('.locName').forEach(e=>e.textContent=loc.n)}
 async function loadTimes(){
   const d=new Date();dayKey=d.toDateString();
   try{
-    const r=await fetch(`https://api.aladhan.com/v1/timings/${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}?latitude=${loc.lat}&longitude=${loc.lng}&method=20`);
+    const r=await fetch(`https://api.aladhan.com/v1/timings/${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}?latitude=${loc.lat}&longitude=${loc.lng}&${window.hzTimesQS?hzTimesQS():'method=20'}`);
     const j=await r.json();times=j.data.timings;const h=j.data.date.hijri;
     $('#hijri').textContent=`${h.day} ${h.month.en} ${h.year} H`;
     $('#timeList').innerHTML=NAMES.map(([k,l])=>`<div class="row" data-k="${k}"><span>${l}</span><span class="t">${times[k].slice(0,5)}</span></div>`).join('');
@@ -1309,6 +1357,7 @@ box.addEventListener('click',e=>{if(e.target===box)close()});
 /* dipakai fitur lain: requireLogin(()=>{...}) */
 window.requireLogin=cb=>{if(acct)return cb();after=cb;open('in')};
 window.hzAcct=()=>acct;
+window.hzLogout=()=>{acct=null;save();paint()};
 paint();
 if(acct)call('userMe').then(r=>{if(r&&r.auth===false){acct=null;save();paint()}}).catch(()=>{});
 })();
@@ -1458,8 +1507,125 @@ setTimeout(function(){loadReactions()},6000);
   },2000);
 })();
 </script>
-
-
   
+<script>
+/* ===== PENGATURAN (tempel dalam <script> sendiri sebelum </body>) ===== */
+;(function(){
+  const CONTACT_WA='';            /* isi nomor WhatsApp majelis, contoh '6281234567890'. Kosong = baris kontak disembunyikan */
+  const SK='hz_s',VER='1.0';
+  const DEF={m:20,t:{f:0,d:0,a:0,g:0,i:0},z:1,rm:0,np:{f:1,d:1,a:1,g:1,i:1,k:1},lead:10};
+  let S;
+  try{const r=JSON.parse(localStorage.getItem(SK)||'{}');S=Object.assign({},DEF,r,{t:Object.assign({},DEF.t,r.t),np:Object.assign({},DEF.np,r.np)})}
+  catch(e){S=JSON.parse(JSON.stringify(DEF))}
+  const put=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+  window.hzTimesQS=()=>'method='+S.m+'&tune=0,'+S.t.f+',0,'+S.t.d+','+S.t.a+','+S.t.g+',0,'+S.t.i+',0';
+  window.hzSettings=()=>S;
+  function look(){document.documentElement.style.setProperty('--arz',S.z);document.documentElement.classList.toggle('rm',!!S.rm)}
+  look();
+  const METHODS=[[20,'Kemenag RI (Indonesia)'],[3,'Muslim World League'],[2,'ISNA (Amerika Utara)'],[5,'Egyptian General Authority'],[4,'Umm Al-Qura (Makkah)'],[1,'Karachi'],[11,'MUIS (Singapura)'],[17,'JAKIM (Malaysia)']];
+  const CITIES=[['Jakarta',-6.2088,106.8456],['Bekasi',-6.2383,106.9756],['Depok',-6.4025,106.7942],['Bogor',-6.5971,106.806],['Tangerang',-6.1783,106.6319],['Bandung',-6.9175,107.6191],['Semarang',-6.9667,110.4167],['Yogyakarta',-7.7956,110.3695],['Surabaya',-7.2575,112.7521],['Malang',-7.9666,112.6326],['Denpasar',-8.6705,115.2126],['Medan',3.5952,98.6722],['Pekanbaru',0.5071,101.4478],['Padang',-0.9471,100.4172],['Palembang',-2.9761,104.7754],['Pontianak',-0.0263,109.3425],['Banjarmasin',-3.3194,114.5908],['Balikpapan',-1.2379,116.8529],['Makassar',-5.1477,119.4327],['Manado',1.4748,124.8421]];
+  const PR=[['f','Subuh'],['d','Dzuhur'],['a','Ashar'],['g','Maghrib'],['i','Isya']];
+  const ROLES=['Santri','Orang tua santri','Jamaah','Saudara muslim','Lainnya'];
+  const TITLES=['Kak','Bapak','Ibu','Ustadz','Ustadzah','Akhi','Ukhti','Saudara','Saudari'];
+  const ROLE={ortu:'Orang tua santri',santri:'Santri'};
+  const st=$('#st'),body=$('#stBody');
+  const sw=(id,on)=>`<label class="sw"><input type="checkbox" ${id} ${on?'checked':''}><i></i></label>`;
+  const g=(t,h)=>`<h4>${t}</h4><div class="st-g">${h}</div>`;
+  const r=(l,x,s)=>`<div class="st-r"><span>${l}${s?`<small>${s}</small>`:''}</span>${x||''}</div>`;
+  function toast(t){const e=$('#stToast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),2000)}
+  function render(){
+    const top=st.scrollTop,u=(typeof user==='object'&&user)||{},A=window.hzAcct&&hzAcct();
+    const nm=(u.name||'').trim(),ini=(nm||'T')[0].toUpperCase();
+    const roles=ROLES.includes(u.role)||!u.role?ROLES:ROLES.concat(u.role);
+    let h='';
+    h+=g('Profil',`<div class="st-av">${esc(ini)}</div>
+      <label class="st-f"><span>Nama</span><input id="stName" maxlength="40" value="${esc(nm)}" autocomplete="name"></label>
+      <label class="st-f"><span>Sapaan</span><input id="stTitle" maxlength="20" list="stTl" value="${esc(u.title||'')}"><datalist id="stTl">${TITLES.map(t=>`<option value="${t}">`).join('')}</datalist></label>
+      <label class="st-f"><span>Saya adalah</span><select id="stRole">${roles.map(x=>`<option ${x===u.role?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+      <button class="st-btn" data-a="prof">Simpan profil</button>`);
+    h+=g('Akun',A?
+      r(esc(A.user.name),'',(ROLE[A.user.role]||'Pengguna')+' · akun aktif')+
+      `<div id="stPw" hidden><label class="st-f"><span>Password lama</span><input id="stOld" type="password" autocomplete="current-password"></label><label class="st-f"><span>Password baru (min. 6 karakter)</span><input id="stNew" type="password" autocomplete="new-password"></label><button class="st-btn" data-a="pwsave">Simpan password</button></div>
+      <button class="st-btn ghost" data-a="pw" style="margin-top:12px">Ganti password</button><button class="st-btn red" data-a="logout">Keluar</button>`
+      :`<p class="st-note" style="margin:12px 0">Masuk untuk memakai notifikasi, penanda ayat, dan posting. Tanpa akun kamu tetap bisa memakai salat, kiblat, Al-Qur'an, dan berita.</p><button class="st-btn" data-a="login">Masuk / Daftar</button>`);
+    h+=g('Waktu salat',
+      `<label class="st-f"><span>Metode perhitungan</span><select id="stM">${METHODS.map(m=>`<option value="${m[0]}" ${m[0]===S.m?'selected':''}>${m[1]}</option>`).join('')}</select></label>
+       ${r('Lokasi',`<b style="font-size:13.5px">${esc(typeof loc==='object'?loc.n:'-')}</b>`)}
+       <label class="st-f"><span>Pilih kota</span><select id="stC"><option value="">Pilih kota…</option>${CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select></label>
+       <button class="st-btn ghost" data-a="gps">📍 Gunakan lokasi saya (GPS)</button>
+       <div class="st-note" style="margin:0 0 6px">Koreksi menit (jika jadwal masjid berbeda sedikit)</div>`+
+      PR.map(([k,l])=>r(l,`<div class="st-step"><button data-a="tn" data-k="${k}" data-d="-1">−</button><i id="tn_${k}">${tf(S.t[k])}</i><button data-a="tn" data-k="${k}" data-d="1">+</button></div>`)).join(''));
+    h+=g('Tampilan',
+      `<div class="st-pv">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+       ${r('Ukuran huruf Al-Qur\'an',`<input id="stZ" type="range" min=".9" max="1.5" step=".1" value="${S.z}" style="width:140px;accent-color:#103B36">`)}
+       ${r('Kurangi animasi',sw('id="stRm"',S.rm),'Lebih hemat baterai')}`);
+    h+=g('Notifikasi',
+      PR.map(([k,l])=>r('Salat '+l,sw('data-np="'+k+'"',S.np[k]))).join('')+
+      r('Jadwal kegiatan',sw('data-np="k"',S.np.k))+
+      `<label class="st-f"><span>Ingatkan sebelum waktunya</span><select id="stLead">${[0,5,10,15,30].map(n=>`<option value="${n}" ${n===S.lead?'selected':''}>${n?n+' menit sebelumnya':'Tepat waktu'}</option>`).join('')}</select></label>`)
+      +`<p class="st-note">Pilihan ini sudah tersimpan. Notifikasi akan mulai berbunyi saat fitur pengingat dirilis pada pembaruan berikutnya.</p>`;
+    h+=g('Tentang',
+      r('MY HAMZA APP','',`Versi ${VER} · Majelis Asy-Syifaa wal Marzuuqiyyah`)+
+      `<button class="st-btn ghost" data-a="share" style="margin-top:10px">Bagikan aplikasi</button>`+
+      (CONTACT_WA?r('Hubungi majelis',`<a href="https://wa.me/${esc(CONTACT_WA)}" target="_blank" rel="noopener">WhatsApp</a>`):'')+
+      `<button class="st-btn ghost" data-a="priv">Kebijakan privasi</button>
+       <div class="st-priv" id="stPriv" hidden>Aplikasi ini menyimpan di perangkatmu: lokasi, pengaturan, dan data profil. Jika kamu membuat akun, nama, nomor WhatsApp, dan peran disimpan di database majelis untuk keperluan persetujuan admin dan pemantauan kehadiran santri oleh orang tua. Like dan komentar memakai kode perangkat acak, bukan identitasmu. Data tidak dijual atau dibagikan ke pihak lain. Untuk menghapus akun, hubungi admin majelis.</div>
+       <button class="st-btn ghost" data-a="reload">Muat ulang aplikasi</button>
+       <button class="st-btn red" data-a="reset">Atur ulang pengaturan</button>`);
+    body.innerHTML=h;st.scrollTop=top;
+  }
+  const tf=n=>(n>0?'+':'')+n+' mnt';
+  let tm=0;const reload=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(typeof loadTimes==='function')loadTimes()},700)};
+  body.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+    if(a==='prof'){
+      const nm=$('#stName').value.trim();if(!nm)return toast('Nama tidak boleh kosong');
+      user.name=nm;user.title=$('#stTitle').value.trim();user.role=$('#stRole').value;
+      try{saveUser()}catch(x){}try{applyUser()}catch(x){}
+      render();toast('Profil tersimpan');
+    }else if(a==='login'){requireLogin(render)}
+    else if(a==='logout'){if(window.hzLogout){hzLogout();render();toast('Kamu sudah keluar')}else{try{localStorage.removeItem('hz_u')}catch(x){}location.reload()}}
+    else if(a==='pw'){const p=$('#stPw');p.hidden=!p.hidden}
+    else if(a==='pwsave'){
+      const o=$('#stOld').value,n=$('#stNew').value;
+      if(n.length<6)return toast('Password baru minimal 6 karakter');
+      b.disabled=true;
+      try{const x=await bridge('changePassword',{utoken:hzAcct().token,oldPassword:o,newPassword:n});
+        if(!x||!x.ok)throw new Error((x&&x.message)||'Gagal. Coba lagi.');
+        $('#stOld').value='';$('#stNew').value='';$('#stPw').hidden=true;toast('Password diperbarui')}
+      catch(x){toast(x.message)}finally{b.disabled=false}
+    }else if(a==='tn'){
+      const k=b.dataset.k,v=Math.max(-10,Math.min(10,S.t[k]+ +b.dataset.d));S.t[k]=v;put();$('#tn_'+k).textContent=tf(v);reload();
+    }else if(a==='gps'){
+      toast('Mencari lokasi…');askGPS(()=>{render();toast('Lokasi diperbarui')},()=>toast('Izin lokasi ditolak'));
+    }else if(a==='share'){
+      const d={title:'MY HAMZA APP',text:'Aplikasi Majelis Asy-Syifaa wal Marzuuqiyyah',url:location.origin};
+      try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);toast('Link disalin')}}catch(x){}
+    }else if(a==='priv'){const p=$('#stPriv');p.hidden=!p.hidden}
+    else if(a==='reload')location.reload();
+    else if(a==='reset'){if(confirm('Atur ulang semua pengaturan ke bawaan?')){try{localStorage.removeItem(SK)}catch(x){}location.reload()}}
+  });
+  body.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.id==='stM'){S.m=+t.value;put();reload()}
+    else if(t.id==='stC'&&t.value!==''){
+      const c=CITIES[+t.value];loc={n:c[0],lat:c[1],lng:c[2]};
+      try{localStorage.setItem('loc',JSON.stringify(loc))}catch(x){}
+      try{showLoc()}catch(x){}if(typeof loadTimes==='function')loadTimes();if(typeof updQibla==='function')updQibla();render();toast('Lokasi: '+c[0]);
+    }
+    else if(t.id==='stRm'){S.rm=t.checked?1:0;put();look()}
+    else if(t.id==='stLead'){S.lead=+t.value;put()}
+    else if(t.dataset.np){S.np[t.dataset.np]=t.checked?1:0;put()}
+  });
+  body.addEventListener('input',e=>{if(e.target.id==='stZ'){S.z=+e.target.value;put();look()}});
+  /* buka & tutup */
+  function open(){st.hidden=false;document.body.style.overflow='hidden';render();try{history.pushState({s:1},'')}catch(e){}}
+  function close(){if(st.hidden)return;st.hidden=true;document.body.style.overflow=''}
+  $('#acctBtn').addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();open()},true);
+  $('#stX').onclick=()=>{history.state&&history.state.s?history.back():close()};
+  addEventListener('popstate',close);
+})();
+</script>
+
 </body>
 </html>
