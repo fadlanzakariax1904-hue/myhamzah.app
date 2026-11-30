@@ -1155,7 +1155,7 @@ function closeDet(){$('#det').hidden=true;document.body.style.overflow=''}
 document.addEventListener('click',e=>{
   if(e.target.closest('.more'))return;
   if(e.target.closest('#detX'))return history.state&&history.state.d?history.back():closeDet();
-  const c=e.target.closest('[data-n]');if(!c)return;const n=NM[+c.dataset.n];if(n)openDet(n);
+  const c=e.target.closest('.pg[data-n],.mn[data-n],.ns-tap[data-n],.kh[data-n]');if(!c)return;const n=NM[+c.dataset.n];if(n)openDet(n);
 });
 addEventListener('popstate',closeDet);
 
