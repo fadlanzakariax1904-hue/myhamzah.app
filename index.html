@@ -784,12 +784,12 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .pc-send{width:100%;padding:13px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui}
 .pc-send:disabled{opacity:.6}
 /* ===== Komunitas beranda: kartu menumpuk (ganti seluruh isi kom_home.css lama) ===== */
-#khSec{margin:22px 0 8px}
+#khSec{margin:18px 0 8px}
 .kh-h{display:flex;justify-content:space-between;align-items:flex-end;padding:0 2px 12px}
 .kh-h h2{margin:0;font:800 19px Inter,system-ui;letter-spacing:.04em;color:#103B36}
 .kh-h span{font-size:12px;color:#6b7a75}
 #khAdd{border:0;border-radius:99px;background:#103B36;color:#fff;font:600 12.5px Inter,system-ui;padding:9px 15px;flex:none}
-.kh-deck{position:relative;height:330px;max-width:300px;margin:0 auto 34px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.kh-deck{position:relative;height:330px;max-width:270px;margin:0 auto 44px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .kh-deck.kh-empty{height:auto;max-width:none;margin-bottom:10px}
 .kh{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#14524a,#07201d);color:#fff;box-shadow:0 10px 26px rgba(16,59,54,.22);cursor:grab;will-change:transform}
 .kh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -801,7 +801,7 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .kh-bar{max-width:300px;margin:0 auto 6px;display:flex;justify-content:center}
 .kh-bar .rx{width:100%;justify-content:center;gap:26px;color:#103B36}
 .kh-bar .rx [data-sh]{margin-left:0}
-
+.kh-hint{margin:2px 0 0;text-align:center;font-size:11.5px;color:#8a9893;letter-spacing:.03em}
 
   
 </style>
@@ -1958,8 +1958,8 @@ setTimeout(function(){loadReactions()},6000);
 ;(function(){
   const home=$('#v-home');if(!home)return;
   const sec=document.createElement('section');sec.id='khSec';
-  sec.innerHTML='<div class="kh-h"><div><h2>HALO JAMAAH</h2><span>Kabar dari komunitas majelis</span></div><button type="button" id="khAdd">+ Posting</button></div><div class="kh-deck" id="khDeck"><p class="muted">Memuat…</p></div><div class="kh-bar" id="khBar"></div>';
-  ($('#v-home .sheet')||home).appendChild(sec);
+  sec.innerHTML='<div class="kh-h"><div><h2>HALO JAMAAH</h2><span>Kabar dari komunitas majelis</span></div><button type="button" id="khAdd">+ Posting</button></div><div class="kh-deck" id="khDeck"><p class="muted">Memuat…</p></div><div class="kh-bar" id="khBar"></div><p class="kh-hint" id="khHint">← geser kartu →</p>';
+  home.appendChild(sec);
   const deck=$('#khDeck'),bar=$('#khBar');
   let L=[],top=0,N=[];
   function pos(){
@@ -1967,15 +1967,18 @@ setTimeout(function(){loadReactions()},6000);
     $$('.kh',deck).forEach((c,i)=>{
       const r=(i-top+n)%n;
       c.style.transition='transform .28s var(--ease),opacity .28s';
-      c.style.transform=r>3?'translateY(30px) scale(.8)':'translateY('+r*11+'px) scale('+(1-r*.05)+')';
-      c.style.opacity=r>3?0:1;c.style.zIndex=n-r;c.style.pointerEvents=r===0?'auto':'none';
+      const T=[[0,0,0,1],[17,9,5,.95],[-17,18,-5,.9]];const t=T[r]||[0,24,0,.85];
+      c.style.transform='translate('+t[0]+'px,'+t[1]+'px) rotate('+t[2]+'deg) scale('+t[3]+')';
+      c.style.filter=r===0?'none':'brightness('+(r===1?.82:.66)+')';
+      c.style.opacity=r>2?0:1;c.style.zIndex=n-r;c.style.pointerEvents=r===0?'auto':'none';
     });
+    $('#khHint').style.display=L.length>1?'block':'none';
     if(L[top]){bar.innerHTML=rxBar(L[top].id);if(typeof rxRefresh==='function')rxRefresh()}
   }
   async function load(){
     try{const r=await bridge('getPosts');L=((r&&r.ok&&r.posts)||[]).slice(0,8)}catch(e){L=[]}
     top=0;
-    if(!L.length){deck.classList.add('kh-empty');deck.innerHTML='<p class="muted">Belum ada postingan. Jadilah yang pertama!</p>';bar.innerHTML='';return}
+    if(!L.length){deck.classList.add('kh-empty');deck.innerHTML='<p class="muted">Belum ada postingan. Jadilah yang pertama!</p>';bar.innerHTML='';$('#khHint').style.display='none';return}
     deck.classList.remove('kh-empty');
     N=L.map(p=>reg({id:p.id,category:'Komunitas',caption:p.text,images:p.photo?[p.photo]:[],publisher:p.name,pubDate:String(p.time).slice(0,10)}));
     deck.innerHTML=L.map((p,i)=>`<article class="kh${p.photo?'':' kh-t'}">${p.photo?`<img src="${esc(p.photo)}" alt="" draggable="false" referrerpolicy="no-referrer">`:''}<div class="kh-b"><p>${esc(p.text)}</p><small>${esc(p.name)}</small></div></article>`).join('');
