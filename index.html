@@ -783,6 +783,24 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .pc-err{min-height:16px;font-size:12px;color:#c0392b;margin:2px 2px 6px}
 .pc-send{width:100%;padding:13px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui}
 .pc-send:disabled{opacity:.6}
+/* ===== Komunitas beranda: kartu menumpuk (ganti seluruh isi kom_home.css lama) ===== */
+#khSec{margin:18px 0 8px}
+.kh-h{display:flex;justify-content:space-between;align-items:flex-end;padding:0 2px 12px}
+.kh-h h2{margin:0;font:800 19px Inter,system-ui;letter-spacing:.04em;color:#103B36}
+.kh-h span{font-size:12px;color:#6b7a75}
+#khAdd{border:0;border-radius:99px;background:#103B36;color:#fff;font:600 12.5px Inter,system-ui;padding:9px 15px;flex:none}
+.kh-deck{position:relative;height:330px;max-width:300px;margin:0 auto 34px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.kh-deck.kh-empty{height:auto;max-width:none;margin-bottom:10px}
+.kh{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#14524a,#07201d);color:#fff;box-shadow:0 10px 26px rgba(16,59,54,.22);cursor:grab;will-change:transform}
+.kh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.kh-b{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;background:linear-gradient(transparent 40%,rgba(0,0,0,.8))}
+.kh-t .kh-b{justify-content:center;background:none}
+.kh-b p{margin:0 0 8px;font:600 15px/1.45 Inter,system-ui;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}
+.kh-t .kh-b p{font-size:19px;font-weight:700;-webkit-line-clamp:9}
+.kh-b small{font-size:11.5px;opacity:.8}
+.kh-bar{max-width:300px;margin:0 auto 6px;display:flex;justify-content:center}
+.kh-bar .rx{width:100%;justify-content:center;gap:26px;color:#103B36}
+.kh-bar .rx [data-sh]{margin-left:0}
 
 
   
@@ -1911,6 +1929,7 @@ setTimeout(function(){loadReactions()},6000);
   function openPc(){pc.hidden=false;$('#pcErr').textContent='';document.body.style.overflow='hidden'}
   function closePc(){pc.hidden=true;document.body.style.overflow=''}
   add.onclick=()=>requireLogin(openPc);
+  window.hzPostOpen=()=>requireLogin(openPc);
   $('#pcX').onclick=closePc;
   pc.addEventListener('click',e=>{if(e.target===pc)closePc()});
   $('#pcText').addEventListener('input',e=>{$('#pcCnt').textContent=e.target.value.length+'/500'});
@@ -1927,10 +1946,65 @@ setTimeout(function(){loadReactions()},6000);
     try{
       const r=await bridge('createPost',{utoken:A.token,text:t,image:img});
       if(!r||!r.ok)throw new Error((r&&r.message)||'Gagal memposting.');
-      $('#pcText').value='';$('#pcCnt').textContent='0/500';$('#pcPrev').innerHTML='';img='';closePc();load();
+      $('#pcText').value='';$('#pcCnt').textContent='0/500';$('#pcPrev').innerHTML='';img='';closePc();load();document.dispatchEvent(new Event('hz-posted'));
     }catch(x){$('#pcErr').textContent=x.message}
     finally{b.disabled=false;b.textContent='Posting'}
   };
+})();
+</script>
+
+<script>
+/* ===== KOMUNITAS DI BERANDA - kartu menumpuk (ganti seluruh isi kom_home.js lama) ===== */
+;(function(){
+  const home=$('#v-home');if(!home)return;
+  const sec=document.createElement('section');sec.id='khSec';
+  sec.innerHTML='<div class="kh-h"><div><h2>HALO JAMAAH</h2><span>Kabar dari komunitas majelis</span></div><button type="button" id="khAdd">+ Posting</button></div><div class="kh-deck" id="khDeck"><p class="muted">Memuat…</p></div><div class="kh-bar" id="khBar"></div>';
+  home.appendChild(sec);
+  const deck=$('#khDeck'),bar=$('#khBar');
+  let L=[],top=0,N=[];
+  function pos(){
+    const n=L.length;
+    $$('.kh',deck).forEach((c,i)=>{
+      const r=(i-top+n)%n;
+      c.style.transition='transform .28s var(--ease),opacity .28s';
+      c.style.transform=r>3?'translateY(30px) scale(.8)':'translateY('+r*11+'px) scale('+(1-r*.05)+')';
+      c.style.opacity=r>3?0:1;c.style.zIndex=n-r;c.style.pointerEvents=r===0?'auto':'none';
+    });
+    if(L[top]){bar.innerHTML=rxBar(L[top].id);if(typeof rxRefresh==='function')rxRefresh()}
+  }
+  async function load(){
+    try{const r=await bridge('getPosts');L=((r&&r.ok&&r.posts)||[]).slice(0,8)}catch(e){L=[]}
+    top=0;
+    if(!L.length){deck.classList.add('kh-empty');deck.innerHTML='<p class="muted">Belum ada postingan. Jadilah yang pertama!</p>';bar.innerHTML='';return}
+    deck.classList.remove('kh-empty');
+    N=L.map(p=>reg({id:p.id,category:'Komunitas',caption:p.text,images:p.photo?[p.photo]:[],publisher:p.name,pubDate:String(p.time).slice(0,10)}));
+    deck.innerHTML=L.map((p,i)=>`<article class="kh${p.photo?'':' kh-t'}">${p.photo?`<img src="${esc(p.photo)}" alt="" draggable="false" referrerpolicy="no-referrer">`:''}<div class="kh-b"><p>${esc(p.text)}</p><small>${esc(p.name)}</small></div></article>`).join('');
+    pos();
+    if(typeof loadReactions==='function')loadReactions();
+  }
+  let sx=0,dx=0,drag=false,card=null;
+  deck.addEventListener('pointerdown',e=>{
+    const c=e.target.closest('.kh');if(!c||L.length<1)return;
+    card=$$('.kh',deck)[top];if(c!==card)return;
+    drag=true;sx=e.clientX;dx=0;card.style.transition='none';
+  });
+  addEventListener('pointermove',e=>{
+    if(!drag)return;dx=e.clientX-sx;
+    card.style.transform='translateX('+dx+'px) rotate('+dx/18+'deg)';
+  });
+  addEventListener('pointerup',()=>{
+    if(!drag)return;drag=false;
+    if(Math.abs(dx)<8){pos();const n=NM[N[top]];if(n)openDet(n);return}
+    if(Math.abs(dx)>70&&L.length>1){
+      card.style.transition='transform .22s,opacity .22s';
+      card.style.transform='translateX('+(dx<0?-420:420)+'px) rotate('+(dx<0?-18:18)+'deg)';card.style.opacity=0;
+      const c=card;setTimeout(()=>{top=(top+1)%L.length;pos()},180);
+    }else pos();
+  });
+  addEventListener('pointercancel',()=>{if(drag){drag=false;pos()}});
+  $('#khAdd').onclick=()=>window.hzPostOpen&&window.hzPostOpen();
+  document.addEventListener('hz-posted',load);
+  load();
 })();
 </script>
 
