@@ -1407,22 +1407,22 @@ showLoc();loadTimes();loadSchedules();loadBanners();loadNews();typeof loadReacti
 <script>
 /* ===== AKUN (blok <script> baru, tempel tepat sebelum </body>) ===== */
 (function(){
-const AK='hz_u',ROLE={ortu:'Orang tua santri',santri:'Santri'};
+const AK='hz_u',ROLE={ortu:'Orang tua santri',santri:'Santri',alumni:'Alumni',umum:'Tamu / umum'};
 let acct=null,after=null;
 try{acct=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){}
 const save=()=>{try{acct?localStorage.setItem(AK,JSON.stringify(acct)):localStorage.removeItem(AK)}catch(e){}};
 const call=(a,d)=>bridge(a,Object.assign({},d,{utoken:acct?acct.token:''}));
 const btn=$('#acctBtn'),box=$('#auth'),body=$('#authBody');
-function paint(){btn.classList.toggle('on',!!acct);btn.dataset.i=acct?(acct.user.name||'?').trim()[0].toUpperCase():''}
+function paint(){btn.classList.toggle('on',!!acct);btn.dataset.i=acct?(acct.user.name||'?').trim()[0].toUpperCase():'';document.dispatchEvent(new Event('hz-auth'))}
 function close(){box.hidden=true}
 function fld(id,l,t,x){return `<label class="af"><span>${l}</span><input id="${id}" type="${t||'text'}" ${x||''}></label>`}
 function open(m){
   m=m||(acct?'me':'in');box.hidden=false;let T,S,H;
   if(m==='me'){T=acct.user.name;S=ROLE[acct.user.role]+' · akun aktif';H='<button class="abtn ghost" data-a="out">Keluar</button>'}
   else if(m==='pend'){T='Menunggu persetujuan';S='Admin majelis akan memeriksa pendaftaran Anda. Coba masuk lagi setelah disetujui.';H='<button class="abtn" data-a="close">Mengerti</button>'}
-  else if(m==='up'){T='Daftar akun';S='Untuk orang tua santri dan santri. Akun aktif setelah disetujui admin.';
+  else if(m==='up'){T='Daftar akun';S='Untuk orang tua santri, santri, alumni, dan tamu. Akun aktif setelah disetujui admin.';
     H=fld('aN','Nama lengkap','text','autocomplete="name" maxlength="60" value="'+esc(typeof user==='object'?user.name:'')+'"')+fld('aW','Nomor WhatsApp','tel','inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"')+
-      '<label class="af"><span>Saya adalah</span><select id="aR"><option value="ortu">Orang tua santri</option><option value="santri">Santri</option></select></label>'+fld('aP','Password (min. 6 karakter)','password','autocomplete="new-password"')+
+      '<label class="af"><span>Saya adalah</span><select id="aR"><option value="ortu">Orang tua santri</option><option value="santri">Santri</option><option value="alumni">Alumni</option><option value="umum">Tamu / umum</option></select></label>'+fld('aP','Password (min. 6 karakter)','password','autocomplete="new-password"')+
       '<div class="aerr" id="aE"></div><button class="abtn" data-a="up">Kirim pendaftaran</button><button class="alink" data-a="to-in">Sudah punya akun? Masuk</button>'}
   else{T='Masuk';S='Masuk untuk memakai notifikasi, penanda ayat, dan posting.';
     H=fld('aW','Nomor WhatsApp','tel','inputmode="tel" autocomplete="username" placeholder="08xxxxxxxxxx"')+fld('aP','Password','password','autocomplete="current-password"')+
@@ -1624,7 +1624,7 @@ setTimeout(function(){loadReactions()},6000);
   const PR=[['f','Subuh'],['d','Dzuhur'],['a','Ashar'],['g','Maghrib'],['i','Isya']];
   const ROLES=['Santri','Orang tua santri','Jamaah','Saudara muslim','Lainnya'];
   const TITLES=['Kak','Bapak','Ibu','Ustadz','Ustadzah','Akhi','Ukhti','Saudara','Saudari'];
-  const ROLE={ortu:'Orang tua santri',santri:'Santri'};
+  const ROLE={ortu:'Orang tua santri',santri:'Santri',alumni:'Alumni',umum:'Tamu / umum'};
   const st=$('#st'),body=$('#stBody');
   const sw=(id,on)=>`<label class="sw"><input type="checkbox" ${id} ${on?'checked':''}><i></i></label>`;
   const g=(t,h)=>`<h4>${t}</h4><div class="st-g">${h}</div>`;
