@@ -1154,18 +1154,18 @@ const pend={};
 function bridge(action,data={}){
   return new Promise((ok,no)=>{
     const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-    const f=document.createElement('form');f.method='POST';f.action=CFG.API;f.target='br';f.style.display='none';
+    const fr=document.createElement('iframe');fr.name='br_'+id;fr.style.display='none';document.body.appendChild(fr);
+    const f=document.createElement('form');f.method='POST';f.action=CFG.API;f.target=fr.name;f.style.display='none';
     const i=document.createElement('input');i.type='hidden';i.name='payload';
     i.value=JSON.stringify({...data,action,requestId:id,origin:location.origin});f.appendChild(i);document.body.appendChild(f);
-    const t=setTimeout(()=>{delete pend[id];f.remove();no(new Error('timeout'))},25000);
-    pend[id]={ok,t};f.submit();setTimeout(()=>f.remove(),1000);
+    const t=setTimeout(()=>{delete pend[id];f.remove();fr.remove();no(new Error('timeout'))},25000);
+    pend[id]={ok,t,fr};f.submit();setTimeout(()=>f.remove(),1000);
   });
 }
-let bq=Promise.resolve();const _bridge=bridge;
-bridge=(a,d)=>{const p=bq.then(()=>_bridge(a,d));bq=p.catch(()=>{});return p};
+  
 addEventListener('message',e=>{
   const m=e.data;if(!m||m.source!=='HAMZA_APP'||!m.requestId)return;
-  const p=pend[m.requestId];if(!p)return;clearTimeout(p.t);delete pend[m.requestId];p.ok(m.result||{ok:false});
+  const p=pend[m.requestId];if(!p)return;clearTimeout(p.t);delete pend[m.requestId];if(p.fr)p.fr.remove();p.ok(m.result||{ok:false});
 });
 const fmt=d=>{const x=new Date(d+'T12:00:00');return isNaN(x)?'':x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})};
 const NM=[];const reg=n=>NM.push(n)-1;
