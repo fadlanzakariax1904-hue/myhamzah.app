@@ -1948,17 +1948,25 @@ setTimeout(function(){loadReactions()},6000);
     try{let d=await shrink(f,1080,.8);if(d.length>780000)d=await shrink(f,900,.65);img=d;$('#pcPrev').innerHTML='<img src="'+d+'" alt="">'}
     catch(x){$('#pcErr').textContent=x.message}
   });
+  function msg(t,bad){
+    let m=$('#pcToast');if(!m){m=document.createElement('div');m.id='pcToast';m.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:400;max-width:86vw;padding:11px 18px;border-radius:99px;font:600 13px Inter,system-ui;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .3s;pointer-events:none';document.body.appendChild(m)}
+    m.textContent=t;m.style.background=bad?'#c0392b':'#103B36';m.style.opacity=1;clearTimeout(m._t);m._t=setTimeout(()=>{m.style.opacity=0},bad?4200:2600);
+  }
   $('#pcSend').onclick=async()=>{
-    const b=$('#pcSend'),t=$('#pcText').value.trim(),A=hzAcct();
+    const t=$('#pcText').value.trim(),A=hzAcct(),im=img;
     if(!A)return requireLogin(openPc);
-    if(!t&&!img){$('#pcErr').textContent='Tulis sesuatu atau pilih foto.';return}
-    b.disabled=true;b.textContent='Mengirim…';$('#pcErr').textContent='';
+    if(!t&&!im){$('#pcErr').textContent='Tulis sesuatu atau pilih foto.';return}
+    /* tampil cepat: tutup form dulu, kirim di latar belakang */
+    $('#pcText').value='';$('#pcCnt').textContent='0/500';$('#pcPrev').innerHTML='';img='';closePc();
+    msg('Mengirim postingan…');
     try{
-      const r=await bridge('createPost',{utoken:A.token,text:t,image:img});
+      const r=await bridge('createPost',{utoken:A.token,text:t,image:im});
       if(!r||!r.ok)throw new Error((r&&r.message)||'Gagal memposting.');
-      $('#pcText').value='';$('#pcCnt').textContent='0/500';$('#pcPrev').innerHTML='';img='';closePc();load();document.dispatchEvent(new Event('hz-posted'));
-    }catch(x){$('#pcErr').textContent=x.message}
-    finally{b.disabled=false;b.textContent='Posting'}
+      msg('Postingan terkirim ✓');load();document.dispatchEvent(new Event('hz-posted'));
+    }catch(x){
+      $('#pcText').value=t;$('#pcCnt').textContent=t.length+'/500';img=im;if(im)$('#pcPrev').innerHTML='<img src="'+im+'" alt="">';
+      openPc();$('#pcErr').textContent=x.message;msg('Gagal mengirim. Coba lagi.',true);
+    }
   };
 })();
 </script>
