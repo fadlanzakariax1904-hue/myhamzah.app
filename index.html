@@ -812,6 +812,38 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .ah-t b{display:block;font:700 16px Inter,system-ui;margin:2px 0 3px}
 .ah-t p{margin:0;font-size:12px;line-height:1.45;opacity:.85}
 .ah-b{flex:none;padding:5px 11px;border-radius:99px;background:#C9A96A;color:#103B36;font:700 11px Inter,system-ui}
+/* ===== Layanan CS ===== */
+#csHero{display:flex;align-items:center;gap:14px;margin:22px 0 8px;padding:18px;border-radius:22px;background:linear-gradient(135deg,#103B36,#1c6a5c);color:#fff;box-shadow:0 8px 22px rgba(16,59,54,.22);cursor:pointer;border:0;width:100%;text-align:left;font-family:inherit}
+#csHero:active{transform:scale(.99)}
+.cs-i{flex:none;width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.cs-i svg{width:26px;height:26px;fill:none;stroke:#C9A96A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cs-t{flex:1;min-width:0}
+.cs-t small{font:700 10.5px Inter,system-ui;letter-spacing:.12em;color:#C9A96A}
+.cs-t b{display:block;font:700 16px Inter,system-ui;margin:2px 0 3px}
+.cs-t p{margin:0;font-size:12px;line-height:1.45;opacity:.85}
+.cs-go{flex:none;font-size:20px;color:#C9A96A}
+.cs{position:fixed;inset:0;z-index:365;background:rgba(5,20,18,.6);display:flex;align-items:flex-end;justify-content:center}
+.cs[hidden]{display:none}
+.cs-card{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;animation:aU .28s var(--ease);font-family:Inter,system-ui,sans-serif}
+.cs-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font:700 16px Inter,system-ui;color:#103B36;border-bottom:1px solid #eef2f0}
+.cs-h button{border:0;background:none;font-size:16px;color:#8a9893}
+.cs-body{padding:14px 18px calc(22px + env(safe-area-inset-bottom))}
+.cs-opt{display:flex;align-items:center;gap:13px;width:100%;padding:14px;margin-bottom:10px;border:1px solid #e4ebe8;border-radius:16px;background:#f9fbfa;text-align:left;font-family:inherit;color:#1c2b26;text-decoration:none;cursor:pointer}
+.cs-opt b{display:block;font:600 14px Inter,system-ui}
+.cs-opt small{display:block;font-size:12px;color:#7d8c86;margin-top:2px}
+.cs-opt .e{flex:none;width:40px;height:40px;border-radius:12px;background:#e6f0ec;display:grid;place-items:center;font-size:19px}
+.cs-f label{display:block;margin:0 0 11px}
+.cs-f span{display:block;font:600 12px Inter,system-ui;color:#5b6b65;margin-bottom:5px}
+.cs-f input,.cs-f textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #dfe6e3;border-radius:12px;font:14.5px/1.5 Inter,system-ui;background:#f7f9f8;outline:none;color:#1c2b26;resize:none}
+.cs-f input:focus,.cs-f textarea:focus{border-color:#103B36;background:#fff}
+.cs-err{min-height:16px;font-size:12px;color:#c0392b;margin:0 0 8px}
+.cs-send{width:100%;padding:13px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui}
+.cs-send:disabled{opacity:.6}
+.cs-back{border:0;background:none;color:#103B36;font:600 13px Inter,system-ui;padding:0 0 10px}
+.cs-ok{text-align:center;padding:24px 8px}
+.cs-ok .c{font-size:44px}
+.cs-ok b{display:block;font:700 17px Inter,system-ui;color:#103B36;margin:8px 0 6px}
+.cs-ok p{margin:0 0 16px;font-size:13px;line-height:1.55;color:#6b7a75}
 
   
 </style>
@@ -908,6 +940,13 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
     <h2>Berita & kegiatan</h2><div id="newsList"><p class="muted">Memuat…</p></div>
   </section>
 </main>
+  
+<div class="cs" id="cs" hidden>
+  <div class="cs-card">
+    <div class="cs-h"><b id="csT">Layanan Jamaah</b><button id="csX" aria-label="Tutup">✕</button></div>
+    <div class="cs-body" id="csBody"></div>
+  </div>
+</div>
 
 <div class="pc" id="pc" hidden>
   <div class="pc-card">
@@ -2043,6 +2082,50 @@ setTimeout(function(){loadReactions()},6000);
     $('#ahP').textContent=r==='ortu'?'Pantau kehadiran putra-putri Anda di majelis, langsung dari sini.':'QR kehadiranmu dan riwayat hadir akan tampil di sini.';
   }
   document.addEventListener('hz-auth',upd);upd();
+})();
+</script>
+
+<script>
+/* ===== LAYANAN CS (script baru, setelah kom_home.js) ===== */
+;(function(){
+  const CS_WA='6285723485210';   /* isi nomor WhatsApp CS, contoh '6281234567890'. Kosong = tombol WhatsApp disembunyikan */
+  const TY={pengaduan:['📣','Laporkan pengaduan','Sampaikan keluhan atau kejadian yang perlu ditindaklanjuti'],saran:['💡','Sampaikan saran','Ide untuk kebaikan majelis dan aplikasi'],aplikasi:['🛠️','Masalah aplikasi','Ada fitur yang error atau tidak berfungsi'],lainnya:['✉️','Pertanyaan lainnya','Hal lain yang ingin ditanyakan']};
+  const DEV=()=>{try{return localStorage.getItem('hz_dev')||''}catch(e){return''}};
+  const sheet=$('#v-home .sheet')||$('#v-home');if(!sheet)return;
+  const hero=document.createElement('button');hero.id='csHero';hero.type='button';
+  hero.innerHTML='<span class="cs-i"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="cs-t"><small>LAYANAN JAMAAH</small><b>Butuh bantuan?</b><p>Hubungi CS, laporkan pengaduan, atau sampaikan saran.</p></span><span class="cs-go">›</span>';
+  const k=$('#khSec');k?k.after(hero):sheet.appendChild(hero);
+  const box=$('#cs'),body=$('#csBody'),ttl=$('#csT');
+  const close=()=>{box.hidden=true;document.body.style.overflow=''};
+  function menu(){
+    ttl.textContent='Layanan Jamaah';
+    body.innerHTML=(CS_WA?`<a class="cs-opt" href="https://wa.me/${esc(CS_WA)}?text=${encodeURIComponent('Assalamu’alaikum, saya ingin bertanya tentang MY HAMZA APP.')}" target="_blank" rel="noopener"><span class="e">💬</span><span><b>Hubungi CS via WhatsApp</b><small>Chat langsung dengan admin majelis</small></span></a>`:'')
+      +Object.keys(TY).map(t=>`<button type="button" class="cs-opt" data-t="${t}"><span class="e">${TY[t][0]}</span><span><b>${TY[t][1]}</b><small>${TY[t][2]}</small></span></button>`).join('');
+  }
+  function form(t){
+    const A=window.hzAcct&&hzAcct(),nm=(A&&A.user&&A.user.name)||'';
+    ttl.textContent=TY[t][1];
+    body.innerHTML=`<button type="button" class="cs-back" id="csBk">‹ Kembali</button><div class="cs-f"><label><span>Nama (boleh dikosongkan)</span><input id="csN" maxlength="60" value="${esc(nm)}"></label><label><span>Kontak WhatsApp (agar bisa dihubungi balik)</span><input id="csC" maxlength="40" inputmode="tel" placeholder="08xxxxxxxxxx"></label><label><span>Pesan</span><textarea id="csM" rows="5" maxlength="1000" placeholder="Ceritakan dengan jelas…"></textarea></label></div><div class="cs-err" id="csE"></div><button class="cs-send" id="csS" data-t="${t}">Kirim</button>`;
+  }
+  hero.onclick=()=>{menu();box.hidden=false;document.body.style.overflow='hidden'};
+  $('#csX').onclick=close;
+  box.addEventListener('click',async e=>{
+    if(e.target===box)return close();
+    const o=e.target.closest('.cs-opt[data-t]');if(o)return form(o.dataset.t);
+    if(e.target.id==='csBk')return menu();
+    if(e.target.id==='csDone')return close();
+    const s=e.target.closest('#csS');if(!s)return;
+    const text=$('#csM').value.trim();
+    if(text.length<10){$('#csE').textContent='Tulis pesan minimal 10 karakter.';return}
+    s.disabled=true;s.textContent='Mengirim…';$('#csE').textContent='';
+    try{
+      const A=window.hzAcct&&hzAcct();
+      const r=await bridge('submitReport',{type:s.dataset.t,name:$('#csN').value,contact:$('#csC').value,text,device:DEV(),utoken:A?A.token:''});
+      if(!r||!r.ok)throw new Error((r&&r.message)||'Gagal mengirim.');
+      ttl.textContent='Terkirim';
+      body.innerHTML='<div class="cs-ok"><div class="c">✅</div><b>Jazakumullahu khairan</b><p>Laporan Anda sudah kami terima dan akan ditindaklanjuti oleh admin.</p><button class="cs-send" id="csDone">Tutup</button></div>';
+    }catch(x){$('#csE').textContent=x.message;s.disabled=false;s.textContent='Kirim'}
+  });
 })();
 </script>
 
