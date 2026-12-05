@@ -2243,5 +2243,632 @@ setTimeout(function(){loadReactions()},6000);
 })();
 </script>
 
+<script>
+/* Generator QR sederhana (mode byte, koreksi M, versi 1-6). Memberi window.hzQR(teks) -> {n, d[]} */
+(function(root){
+  var DC={1:[16,1],2:[28,1],3:[44,1],4:[32,2],5:[43,2],6:[27,4]};          /* data per blok, jumlah blok */
+  var EC={1:10,2:16,3:26,4:18,5:24,6:16};                                  /* ecc per blok */
+  var AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34]};
+  var EXP=[],LOG=[];(function(){var x=1;for(var i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}for(i=255;i<512;i++)EXP[i]=EXP[i-255]})();
+  function mul(a,b){return a&&b?EXP[LOG[a]+LOG[b]]:0}
+  function gen(n){var p=[1];for(var i=0;i<n;i++){var q=[];for(var j=0;j<=p.length;j++)q[j]=(j<p.length?p[j]:0)^(j>0?mul(p[j-1],EXP[i]):0);p=q}return p}
+  function rs(data,n){var g=gen(n),r=[];for(var i=0;i<n;i++)r[i]=0;
+    data.forEach(function(b){var f=b^r[0];r.shift();r.push(0);for(var i=0;i<n;i++)r[i]^=mul(g[i+1],f)});return r}
+  function utf8(s){var o=[];s=unescape(encodeURIComponent(s));for(var i=0;i<s.length;i++)o.push(s.charCodeAt(i));return o}
+  function build(text){
+    var by=utf8(text),v=0;
+    for(var k=1;k<=6;k++){if(by.length<=DC[k][0]*DC[k][1]-2){v=k;break}}
+    if(!v)throw new Error('Teks QR terlalu panjang');
+    var total=DC[v][0]*DC[v][1],bits=[];
+    function put(val,len){for(var i=len-1;i>=0;i--)bits.push((val>>i)&1)}
+    put(4,4);put(by.length,8);by.forEach(function(b){put(b,8)});
+    for(var t=0;t<4&&bits.length<total*8;t++)bits.push(0);
+    while(bits.length%8)bits.push(0);
+    var cw=[];for(var i=0;i<bits.length;i+=8){var x=0;for(var j=0;j<8;j++)x=x*2+bits[i+j];cw.push(x)}
+    for(var pad=0;cw.length<total;pad++)cw.push(pad%2?0x11:0xEC);
+    var nb=DC[v][1],bl=[],ec=[];
+    for(i=0;i<nb;i++){var d=cw.slice(i*DC[v][0],(i+1)*DC[v][0]);bl.push(d);ec.push(rs(d,EC[v]))}
+    var out=[];for(i=0;i<DC[v][0];i++)bl.forEach(function(b){out.push(b[i])});
+    for(i=0;i<EC[v];i++)ec.forEach(function(e){out.push(e[i])});
+    var fb=[];out.forEach(function(b){for(var i=7;i>=0;i--)fb.push((b>>i)&1)});
+    var rem=v>=2?7:0;for(i=0;i<rem;i++)fb.push(0);
+    return {v:v,bits:fb};
+  }
+  function fmtBits(mask){var d=(0<<3)|mask,r=d;for(var i=0;i<10;i++)r=(r<<1)^((r>>9)*0x537);return((d<<10)|r)^0x5412}
+  function make(text){
+    var B=build(text),v=B.v,n=17+4*v,M=[],F=[];
+    for(var i=0;i<n;i++){M.push(new Array(n).fill(0));F.push(new Array(n).fill(false))}
+    function set(r,c,val){if(r>=0&&c>=0&&r<n&&c<n){M[r][c]=val?1:0;F[r][c]=true}}
+    function finder(r,c){for(var dy=-1;dy<=7;dy++)for(var dx=-1;dx<=7;dx++){var on=dy>=0&&dy<=6&&dx>=0&&dx<=6&&(dy==0||dy==6||dx==0||dx==6||(dy>=2&&dy<=4&&dx>=2&&dx<=4));set(r+dy,c+dx,on)}}
+    finder(0,0);finder(0,n-7);finder(n-7,0);
+    for(i=8;i<n-8;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+    var al=AL[v];al.forEach(function(r){al.forEach(function(c){
+      if((r==6&&c==6)||(r==6&&c==al[al.length-1])||(r==al[al.length-1]&&c==6))return;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)set(r+dy,c+dx,Math.max(Math.abs(dy),Math.abs(dx))!=1)})});
+    set(n-8,8,true);
+    for(i=0;i<9;i++){F[8][i]=true;F[i][8]=true}for(i=0;i<8;i++){F[8][n-1-i]=true;F[n-1-i][8]=true}
+    var k=0,up=true;
+    for(var cx=n-1;cx>0;cx-=2){if(cx==6)cx=5;
+      for(var vi=0;vi<n;vi++){var y=up?n-1-vi:vi;
+        for(var j=0;j<2;j++){var x=cx-j;if(!F[y][x]){M[y][x]=k<B.bits.length?B.bits[k]:0;k++}}}
+      up=!up}
+    var mf=[function(r,c){return(r+c)%2==0},function(r){return r%2==0},function(r,c){return c%3==0},function(r,c){return(r+c)%3==0},function(r,c){return(Math.floor(r/2)+Math.floor(c/3))%2==0},function(r,c){return r*c%2+r*c%3==0},function(r,c){return(r*c%2+r*c%3)%2==0},function(r,c){return((r+c)%2+r*c%3)%2==0}];
+    function withMask(m){
+      var A=M.map(function(row){return row.slice()});
+      for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(!F[r][c]&&mf[m](r,c))A[r][c]^=1;
+      var f=fmtBits(m);
+      function sb(r,c,i){A[r][c]=(f>>i)&1}
+      for(var i=0;i<=5;i++)sb(i,8,i);sb(7,8,6);sb(8,8,7);sb(8,7,8);for(i=9;i<15;i++)sb(8,14-i,i);
+      for(i=0;i<8;i++)sb(8,n-1-i,i);for(i=8;i<15;i++)sb(n-15+i,8,i);
+      A[n-8][8]=1;return A}
+    function pen(A){
+      var p=0,r,c,i;
+      for(r=0;r<n;r++){var run=1;for(c=1;c<n;c++){if(A[r][c]==A[r][c-1]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+      for(c=0;c<n;c++){run=1;for(r=1;r<n;r++){if(A[r][c]==A[r-1][c]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+      for(r=0;r<n-1;r++)for(c=0;c<n-1;c++){var s=A[r][c];if(s==A[r][c+1]&&s==A[r+1][c]&&s==A[r+1][c+1])p+=3}
+      var pt=[1,0,1,1,1,0,1,0,0,0,0],pt2=pt.slice().reverse();
+      function chk(get){for(var a=0;a<n;a++)for(var b=0;b<=n-11;b++){var m1=true,m2=true;for(var t=0;t<11;t++){var x=get(a,b+t);if(x!=pt[t])m1=false;if(x!=pt2[t])m2=false}if(m1)p+=40;if(m2)p+=40}}
+      chk(function(a,b){return A[a][b]});chk(function(a,b){return A[b][a]});
+      var dk=0;for(r=0;r<n;r++)for(c=0;c<n;c++)dk+=A[r][c];
+      p+=Math.floor(Math.abs(dk*20-n*n*10)/(n*n))*10;return p}
+    var best=null,bp=1e9;for(var m=0;m<8;m++){var A=withMask(m),pp=pen(A);if(pp<bp){bp=pp;best=A}}
+    return {n:n,d:best};
+  }
+  root.hzQR=make;
+  root.hzQRsvg=function(text,fg){
+    var q=make(text),n=q.n,p=[];
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.d[r][c])p.push('M'+(c+4)+' '+(r+4)+'h1v1h-1z');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+p.join('')+'" fill="'+(fg||'#000')+'"/></svg>';
+  };
+})(typeof window!=='undefined'?window:globalThis);
+;(function(){
+  const G=id=>document.getElementById(id);
+  const LOGO=location.origin+'/logo.png';
+  const A_=()=>window.hzAcct&&hzAcct();
+  const todayISO=()=>{const d=new Date(Date.now()+7*36e5);return d.toISOString().slice(0,10)};
+
+  /* ---------- gaya ---------- */
+  const KCSS='.kc{position:relative;width:calc(54*var(--u));height:calc(85.6*var(--u));border-radius:calc(3.2*var(--u));overflow:hidden;font-family:Inter,Arial,sans-serif;box-sizing:border-box;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+  +'.kc-f{background:linear-gradient(165deg,#14584d,#103B36 55%,#0a2824);color:#fff;display:flex;flex-direction:column;align-items:center}'
+  +'.kc-h{display:flex;align-items:center;gap:calc(1.6*var(--u));width:100%;padding:calc(4*var(--u)) calc(4*var(--u)) 0;box-sizing:border-box}'
+  +'.kc-l{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;background:#fff;object-fit:contain;flex:none}'
+  +'.kc-n{display:flex;flex-direction:column;line-height:1.15}.kc-n b{font-size:calc(3.1*var(--u));color:#E5C98B;letter-spacing:.04em}.kc-n i{font-size:calc(2.3*var(--u));font-style:normal;opacity:.8}'
+  +'.kc-t{margin-top:calc(3*var(--u));font-size:calc(3.2*var(--u));font-weight:800;letter-spacing:.18em;color:#C9A96A}'
+  +'.kc-p{margin-top:calc(2*var(--u));width:calc(26*var(--u));height:calc(34.7*var(--u));border-radius:calc(2*var(--u));padding:calc(.7*var(--u));background:linear-gradient(135deg,#E5C98B,#C9A96A);box-sizing:border-box}'
+  +'.kc-p img{width:100%;height:100%;object-fit:cover;border-radius:calc(1.4*var(--u));display:block;background:#ddd}'
+  +'.kc-na{margin-top:calc(2.4*var(--u));padding:0 calc(3*var(--u));text-align:center;font-weight:800;line-height:1.18;max-height:calc(12*var(--u));overflow:hidden;overflow-wrap:anywhere}'
+  +'.kc-id{margin-top:calc(1*var(--u));font:700 calc(3.6*var(--u)) "Courier New",monospace;color:#E5C98B;letter-spacing:.08em}'
+  +'.kc-b{position:absolute;left:0;right:0;bottom:0;background:#C9A96A;color:#103B36;text-align:center;font-weight:800;font-size:calc(2.8*var(--u));letter-spacing:.3em;padding:calc(2*var(--u)) 0}'
+  +'.kc-k{background:#fff;color:#1c2b26;display:flex;flex-direction:column;align-items:center;border:calc(.25*var(--u)) solid #dfe6e3}'
+  +'.kc-ht{width:100%;background:#103B36;color:#E5C98B;text-align:center;font-weight:800;font-size:calc(2.8*var(--u));letter-spacing:.16em;padding:calc(3*var(--u)) 0}'
+  +'.kc-q{margin-top:calc(3*var(--u));width:calc(28*var(--u));height:calc(28*var(--u))}.kc-q svg{width:100%;height:100%;display:block}'
+  +'.kc-ql{font-size:calc(2.4*var(--u));font-weight:800;letter-spacing:.2em;color:#103B36;margin-top:calc(1.2*var(--u))}'
+  +'.kc-d{width:100%;padding:calc(2.5*var(--u)) calc(5*var(--u)) 0;box-sizing:border-box;font-size:calc(2.55*var(--u));line-height:1.35}'
+  +'.kc-d div{display:flex;gap:calc(1.5*var(--u));margin-bottom:calc(1.1*var(--u))}.kc-d span{flex:none;width:calc(11*var(--u));color:#6b7a75}.kc-d b{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}'
+  +'.kc-d .kc-ad{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
+  +'.kc-fn{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:calc(2*var(--u));color:#8a9893;padding:calc(2*var(--u)) calc(4*var(--u))}';
+  const st=document.createElement('style');
+  st.textContent=KCSS+
+  '.kc{--u:4.4px}'+
+  '.ktr,.ktv,.ktz{position:fixed;inset:0;z-index:380;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F5F5F7;font-family:Inter,system-ui,sans-serif;color:#1c2b26;animation:aU .26s var(--ease)}'+
+  '.ktr[hidden],.ktv[hidden],.ktz[hidden]{display:none}'+
+  '.rg-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:#103B36;color:#fff}.rg-bar b{font:700 16px Inter,system-ui}.rg-bar button{border:0;background:none;color:#fff;font-size:20px;padding:4px 8px}'+
+  '.rg-in{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}'+
+  '.rg-w{padding:13px 14px;border-radius:14px;background:#FFF6DC;border:1px solid #F0DDA0;color:#6b5311;font-size:12.5px;line-height:1.55;margin-bottom:14px}.rg-w b{display:block;margin-bottom:3px}'+
+  '.ktr h4{margin:18px 2px 8px;font:700 12px Inter,system-ui;letter-spacing:.1em;color:#6b7a75;text-transform:uppercase}'+
+  '.ktr label.f{display:block;margin-bottom:11px}.ktr label.f span{display:block;font:600 12px Inter,system-ui;color:#5b6b65;margin-bottom:5px}'+
+  '.ktr input[type=text],.ktr input[type=tel],.ktr input[type=date],.ktr textarea,.ktr select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dfe6e3;border-radius:12px;font:15px/1.4 Inter,system-ui;background:#fff;color:#1c2b26;outline:none;resize:none}'+
+  '.ktr input:focus,.ktr textarea:focus,.ktr select:focus{border-color:#103B36}'+
+  '.ktr .sx{display:flex;gap:10px}.ktr .sx button{flex:1;padding:12px;border:1px solid #dfe6e3;border-radius:12px;background:#fff;font:600 14px Inter,system-ui;color:#5b6b65}.ktr .sx button.on{background:#103B36;border-color:#103B36;color:#fff}'+
+  '.rg-ph{width:150px;height:200px;margin:4px auto 10px;border-radius:14px;border:2px dashed #b9c8c2;background:#fff center/cover no-repeat;display:grid;place-items:center;text-align:center;font-size:12px;color:#8a9893;padding:8px;box-sizing:border-box}'+
+  '.rg-pb{display:flex;gap:10px;justify-content:center;margin-bottom:10px}.rg-pb button{padding:10px 14px;border:0;border-radius:99px;background:#e6f0ec;color:#103B36;font:600 13px Inter,system-ui}'+
+  '.rg-tips{margin:0 0 4px;padding:0 0 0 18px;font-size:12px;line-height:1.7;color:#5b6b65}'+
+  '.rg-ck{display:flex;gap:10px;align-items:flex-start;margin:16px 0 6px;font-size:12.5px;line-height:1.5;color:#3f4f49}.rg-ck input{margin-top:3px;width:18px;height:18px;accent-color:#103B36;flex:none}'+
+  '.rg-err{min-height:18px;font-size:12.5px;color:#c0392b;margin:6px 2px 8px}'+
+  '.rg-go{width:100%;padding:14px;border:0;border-radius:14px;background:#103B36;color:#fff;font:700 15px Inter,system-ui}.rg-go:disabled{opacity:.6}'+
+  '.rg-cn{width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#6b7a75;font:600 13.5px Inter,system-ui}'+
+  '.kv-in{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}.kv-cards{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:6px 0 18px}'+
+  '.kv-b{width:100%;padding:13px;margin-bottom:9px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui}.kv-b.g{background:#e6f0ec;color:#103B36}'+
+  '.kv-n{font-size:12px;color:#6b7a75;line-height:1.55;text-align:center;margin-top:8px}'+
+  '.ktz{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}.ktz svg{width:min(78vw,340px);height:min(78vw,340px)}.ktz b{font:800 20px Inter,system-ui;margin-top:16px}.ktz code{font:700 16px "Courier New",monospace;color:#103B36;margin-top:4px}.ktz small{margin-top:14px;color:#8a9893;font-size:12.5px}'+
+  '.ktm-row{display:flex;gap:14px;align-items:center}.ktm-row .kc{--u:2.2px;box-shadow:0 6px 18px rgba(16,59,54,.25)}.ktm-row .tx{flex:1;min-width:0}.ktm-row b{display:block;font:700 15px Inter,system-ui;overflow-wrap:anywhere}.ktm-row code{font:700 12.5px "Courier New",monospace;color:#6b7a75}';
+  document.head.appendChild(st);
+
+  /* ---------- kartu ---------- */
+  function cardHTML(c){
+    const L=c.name.length,fs=L>30?3.2:L>22?3.8:4.4;
+    const dob=(typeof fmt==='function'?fmt(c.dob):'')||c.dob;
+    const front='<div class="kc kc-f"><div class="kc-h"><img class="kc-l" src="'+LOGO+'" alt="" onerror="this.remove()"><div class="kc-n"><b>MAJELIS ASY-SYIFAA</b><b>WAL MARZUUQIYYAH</b><i>Cijerah · Bandung</i></div></div><div class="kc-t">KARTU TANDA SANTRI</div><div class="kc-p"><img src="'+esc(c.photo)+'" alt=""></div><div class="kc-na" style="font-size:calc('+fs+'*var(--u))">'+esc(c.name)+'</div><div class="kc-id">'+esc(c.nis)+'</div><div class="kc-b">SANTRI</div></div>';
+    const back='<div class="kc kc-k"><div class="kc-ht">BARCODE ABSENSI</div><div class="kc-q">'+hzQRsvg(c.qr,'#103B36')+'</div><div class="kc-ql">'+esc(c.nis)+'</div><div class="kc-d"><div><span>Lahir</span><b>'+esc(c.pob)+', '+esc(dob)+'</b></div><div><span>Kelamin</span><b>'+(c.sex==='L'?'Laki-laki':'Perempuan')+'</b></div><div><span>Wali</span><b>'+esc(c.wali)+'</b></div><div><span>Alamat</span><b class="kc-ad">'+esc(c.addr)+'</b></div></div><div class="kc-fn">Kartu wajib dibawa saat kegiatan. Jika menemukan kartu ini, mohon kembalikan ke pihak majelis.</div></div>';
+    return {front:front,back:back};
+  }
+  function printCard(c){
+    const k=cardHTML(c);
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Kartu Tanda Santri - '+esc(c.name)+'</title><style>@page{size:54mm 85.6mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}'+KCSS+'.kc{--u:1mm;border-radius:0;page-break-after:always;break-after:page}.kc:last-child{page-break-after:auto;break-after:auto}</style></head><body>'+k.front+k.back+'<script>onload=function(){setTimeout(function(){print()},700)}<\/script></body></html>';
+    const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
+    if(!w){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;opacity:0';f.srcdoc=html;document.body.appendChild(f);setTimeout(()=>f.remove(),60000)}
+  }
+  let KV=null,KZ=null;
+  function view(c){
+    if(!KV){KV=document.createElement('div');KV.className='ktv';KV.hidden=true;document.body.appendChild(KV)}
+    const k=cardHTML(c);
+    KV.innerHTML='<div class="rg-bar" style="position:sticky"><b>Kartu Tanda Santri</b><button id="kvX" aria-label="Tutup">✕</button></div><div class="kv-in"><div class="kv-cards">'+k.front+k.back+'</div><button class="kv-b" id="kvP">Cetak / simpan PDF</button><button class="kv-b g" id="kvQ">Tampilkan barcode absensi</button><p class="kv-n">Di jendela cetak pilih <b>Simpan sebagai PDF</b> untuk berkas, atau pilih printer. Ukuran halaman otomatis 54 × 85,6 mm (depan dan belakang).</p></div>';
+    KV.hidden=false;document.body.style.overflow='hidden';
+    G('kvX').onclick=()=>{KV.hidden=true;document.body.style.overflow=''};
+    G('kvP').onclick=()=>printCard(c);
+    G('kvQ').onclick=()=>qrView(c);
+  }
+  function qrView(c){
+    if(!KZ){KZ=document.createElement('div');KZ.className='ktz';KZ.hidden=true;document.body.appendChild(KZ);KZ.onclick=()=>{KZ.hidden=true}}
+    KZ.innerHTML=hzQRsvg(c.qr,'#000')+'<b>'+esc(c.name)+'</b><code>'+esc(c.nis)+'</code><small>Tunjukkan kepada panitia. Ketuk layar untuk menutup.</small>';
+    KZ.hidden=false;
+  }
+
+  /* ---------- foto ---------- */
+  function procPhoto(file){
+    return new Promise((ok,no)=>{
+      const im=new Image(),u=URL.createObjectURL(file);
+      im.onerror=()=>no(new Error('Foto tidak bisa dibaca. Coba foto lain.'));
+      im.onload=async()=>{
+        URL.revokeObjectURL(u);
+        const W=im.naturalWidth,H=im.naturalHeight;
+        if(Math.min(W,H)<360)return no(new Error('Foto terlalu kecil. Gunakan foto yang lebih jelas.'));
+        let cw=W,ch=W*4/3;if(ch>H){ch=H;cw=H*3/4}
+        const sx=(W-cw)/2,sy=Math.max(0,Math.min(H-ch,(H-ch)*.3));
+        const c=document.createElement('canvas');c.width=480;c.height=640;
+        const x=c.getContext('2d');x.drawImage(im,sx,sy,cw,ch,0,0,480,640);
+        const d=x.getImageData(0,0,480,640).data;let s=0,s2=0,n=0;
+        for(let i=0;i<d.length;i+=64){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];s+=l;s2+=l*l;n++}
+        const m=s/n,sd=Math.sqrt(Math.max(0,s2/n-m*m));
+        if(m<55)return no(new Error('Foto terlalu gelap. Ambil di tempat yang lebih terang.'));
+        if(m>225)return no(new Error('Foto terlalu terang. Hindari cahaya yang menyilaukan.'));
+        if(sd<20)return no(new Error('Foto tampak kosong atau tidak jelas. Ambil ulang.'));
+        if('FaceDetector' in window){
+          try{
+            const f=await new FaceDetector({fastMode:true,maxDetectedFaces:4}).detect(c);
+            if(f.length===0)return no(new Error('Wajah tidak terdeteksi. Pastikan wajah terlihat jelas menghadap depan.'));
+            if(f.length>1)return no(new Error('Foto harus berisi satu orang saja.'));
+            if(f[0].boundingBox.height<640*.2)return no(new Error('Wajah terlalu kecil. Dekatkan kamera.'));
+          }catch(e){}
+        }
+        let q=.85,out=c.toDataURL('image/jpeg',q);
+        while(out.length>400000&&q>.5){q-=.1;out=c.toDataURL('image/jpeg',q)}
+        ok(out);
+      };
+      im.src=u;
+    });
+  }
+
+  /* ---------- formulir data santri ---------- */
+  let RG=null;
+  function openForm(base,mode){
+    return new Promise(res=>{
+      if(!RG){RG=document.createElement('div');RG.className='ktr';RG.hidden=true;document.body.appendChild(RG)}
+      let photo='',sex='';
+      RG.innerHTML='<div class="rg-bar"><b>Data Kartu Tanda Santri</b><button id="rgX" aria-label="Tutup">✕</button></div><div class="rg-in">'
+      +'<div class="rg-w"><b>Isi dengan data yang benar</b>Data ini dipakai untuk Kartu Tanda Santri dan diperiksa admin sebelum akun disetujui. Isi sesuai Kartu Keluarga atau akta kelahiran. Data yang tidak sesuai atau foto yang asal-asalan akan ditolak.</div>'
+      +'<h4>Data diri</h4>'
+      +'<label class="f"><span>Nama lengkap (sesuai identitas)</span><input type="text" id="rgN" maxlength="60" autocapitalize="words" autocomplete="off" value="'+esc((base&&base.name)||'')+'"></label>'
+      +'<label class="f"><span>Tempat lahir</span><input type="text" id="rgP" maxlength="40" autocapitalize="words" autocomplete="off"></label>'
+      +'<label class="f"><span>Tanggal lahir</span><input type="date" id="rgD" max="'+todayISO()+'"></label>'
+      +'<label class="f"><span>Jenis kelamin</span></label><div class="sx" style="margin:-6px 0 11px"><button type="button" data-sx="L">Laki-laki</button><button type="button" data-sx="P">Perempuan</button></div>'
+      +'<label class="f"><span>Alamat lengkap</span><textarea id="rgA" rows="3" maxlength="200" placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea></label>'
+      +'<h4>Orang tua / wali</h4>'
+      +'<label class="f"><span>Nama orang tua / wali</span><input type="text" id="rgW" maxlength="60" autocapitalize="words" autocomplete="off"></label>'
+      +'<label class="f"><span>WhatsApp orang tua / wali</span><input type="tel" id="rgT" maxlength="16" inputmode="tel" placeholder="08xxxxxxxxxx"></label>'
+      +'<h4>Pas foto</h4><div class="rg-ph" id="rgPh"><span>Belum ada foto</span></div>'
+      +'<div class="rg-pb"><button type="button" id="rgCam">Ambil foto</button><button type="button" id="rgGal">Pilih dari galeri</button></div>'
+      +'<input type="file" id="rgF1" accept="image/*" capture="user" hidden><input type="file" id="rgF2" accept="image/*" hidden>'
+      +'<ul class="rg-tips"><li>Wajah terlihat jelas, <b>menghadap depan</b>, hanya satu orang.</li><li>Latar polos dan terang, tidak ada bayangan di wajah.</li><li>Berpakaian rapi dan sopan (berpeci atau berkerudung rapi).</li><li>Tanpa filter, stiker, atau kacamata hitam.</li><li>Foto sendiri langsung, bukan foto dari layar atau foto kelompok.</li></ul>'
+      +'<label class="rg-ck"><input type="checkbox" id="rgOk"><span>Saya menyatakan data di atas benar sesuai identitas asli, dan foto adalah foto saya sendiri.</span></label>'
+      +'<div class="rg-err" id="rgE"></div><button class="rg-go" id="rgS">'+(mode==='save'?'Simpan data kartu':'Kirim pendaftaran')+'</button><button class="rg-cn" id="rgC">Batal</button></div>';
+      RG.hidden=false;document.body.style.overflow='hidden';RG.scrollTop=0;
+      const close=r=>{RG.hidden=true;document.body.style.overflow='';res(r)};
+      G('rgX').onclick=G('rgC').onclick=()=>close({cancel:true});
+      RG.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{sex=b.dataset.sx;RG.querySelectorAll('[data-sx]').forEach(x=>x.classList.toggle('on',x===b))});
+      ['rgN','rgP','rgW'].forEach(id=>G(id).addEventListener('blur',e=>{const v=e.target.value.trim();if(v&&(v===v.toLowerCase()||v===v.toUpperCase()))e.target.value=v.toLowerCase().replace(/(^|[\s.'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase())}));
+      const pick=async e=>{
+        const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+        G('rgE').textContent='Memeriksa foto…';
+        try{photo=await procPhoto(f);const ph=G('rgPh');ph.style.backgroundImage='url('+photo+')';ph.style.borderStyle='solid';ph.firstChild&&(ph.firstChild.style.display='none');G('rgE').textContent=''}
+        catch(x){photo='';G('rgE').textContent=x.message;const ph=G('rgPh');ph.style.backgroundImage='';ph.style.borderStyle='dashed';if(ph.firstChild)ph.firstChild.style.display=''}
+      };
+      G('rgF1').onchange=pick;G('rgF2').onchange=pick;
+      G('rgCam').onclick=()=>G('rgF1').click();G('rgGal').onclick=()=>G('rgF2').click();
+      G('rgS').onclick=()=>{
+        const v=id=>G(id).value.replace(/\s+/g,' ').trim(),E=m=>{G('rgE').textContent=m;return false};
+        const nm=v('rgN'),pb=v('rgP'),dob=G('rgD').value,ad=v('rgA'),wl=v('rgW'),wa=G('rgT').value.replace(/\D/g,'');
+        if(!/^[A-Za-z][A-Za-z .'\-]{2,58}$/.test(nm)||nm.split(' ').length<2)return E('Tulis nama lengkap sesuai identitas (minimal 2 kata, tanpa angka).');
+        if(!/^[A-Za-z][A-Za-z .'\-]{1,38}$/.test(pb))return E('Isi tempat lahir.');
+        if(!dob)return E('Pilih tanggal lahir.');
+        const age=(Date.now()-new Date(dob+'T12:00:00').getTime())/31557600000;if(!(age>=4&&age<=40))return E('Tanggal lahir tidak sesuai. Periksa kembali.');
+        if(!sex)return E('Pilih jenis kelamin.');
+        if(ad.length<10)return E('Alamat minimal 10 karakter.');
+        if(!/^[A-Za-z][A-Za-z .'\-]{2,58}$/.test(wl))return E('Isi nama orang tua / wali.');
+        if(!/^(0|62|8)\d{8,13}$/.test(wa))return E('Nomor WhatsApp orang tua / wali tidak valid.');
+        if(!photo)return E('Foto wajib diunggah.');
+        if(!G('rgOk').checked)return E('Centang pernyataan di bagian bawah.');
+        const profile={name:nm,pob:pb,dob:dob,sex:sex,addr:ad,wali:wl,waWali:wa,photo:photo};
+        close({data:profile});
+      };
+    });
+  }
+
+  /* ---------- pendaftaran santri: sisipkan formulir sebelum dikirim ---------- */
+  const _bridge=bridge;
+  bridge=function(a,d){
+    if(a==='register'&&d&&d.role==='santri'&&!d.profile){
+      return openForm(d,'register').then(r=>{
+        if(r.cancel)return {ok:false,message:'Pendaftaran dibatalkan.'};
+        return _bridge(a,Object.assign({},d,{name:r.data.name,profile:r.data}));
+      });
+    }
+    return _bridge.apply(this,arguments);
+  };
+
+  /* ---------- kartu di Pengaturan (khusus santri) ---------- */
+  let CARD=null,CS='idle',CM='';
+  async function load(){
+    const A=A_();if(!A)return;CS='loading';paint();
+    try{
+      const r=await bridge('getMyCard',{utoken:A.token});
+      if(r&&r.auth===false){CS='err';CM=r.message||'Sesi berakhir.'}
+      else if(!r||!r.ok){CS='err';CM=(r&&r.message)||'Gagal memuat kartu.'}
+      else if(r.none){CS='none'}
+      else{CARD=r.card;CS='ok'}
+    }catch(e){CS='err';CM='Gagal memuat kartu. Periksa koneksi.'}
+    paint();
+  }
+  function paint(){
+    const box=G('ktmBox');if(!box)return;
+    if(CS==='loading'||CS==='idle')box.innerHTML='<div class="st-r"><span>Memuat kartu…</span></div>';
+    else if(CS==='none')box.innerHTML='<p class="st-note" style="margin:12px 0">Data Kartu Tanda Santri belum lengkap. Lengkapi untuk mendapatkan kartu dan barcode absensi.</p><button class="st-btn" data-kt="fill">Lengkapi data kartu</button>';
+    else if(CS==='err')box.innerHTML='<p class="st-note" style="margin:12px 0">'+esc(CM)+'</p><button class="st-btn ghost" data-kt="retry">Coba lagi</button>';
+    else{
+      const k=cardHTML(CARD);
+      box.innerHTML='<div class="ktm-row ktm">'+k.front+'<div class="tx"><b>'+esc(CARD.name)+'</b><code>'+esc(CARD.nis)+'</code></div></div><button class="st-btn" data-kt="view" style="margin-top:14px">Lihat kartu & cetak</button><button class="st-btn ghost" data-kt="qr">Barcode absensi</button>';
+    }
+  }
+  function mount(){
+    const a=A_();if(!a||!a.user||a.user.role!=='santri')return;
+    const body=G('stBody');if(!body||G('ktmBox'))return;
+    const akun=[...body.querySelectorAll('h4')].find(h=>h.textContent.trim()==='Akun');if(!akun)return;
+    const h=document.createElement('h4');h.textContent='Kartu Tanda Santri';
+    const g=document.createElement('div');g.className='st-g';g.id='ktmBox';
+    akun.before(h);akun.before(g);
+    if(CS==='idle')load();else paint();
+  }
+  const sb=G('stBody');if(sb)new MutationObserver(mount).observe(sb,{childList:true});
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-kt]');if(!b)return;
+    const a=b.dataset.kt;
+    if(a==='retry')return load();
+    if(a==='view'&&CARD)return view(CARD);
+    if(a==='qr'&&CARD)return qrView(CARD);
+    if(a==='fill'){
+      const A=A_(),r=await openForm({name:(A&&A.user.name)||''},'save');if(r.cancel||!A)return;
+      b.disabled=true;
+      try{const x=await bridge('saveProfile',{utoken:A.token,profile:r.data});if(!x||!x.ok)throw new Error((x&&x.message)||'Gagal menyimpan.');CS='idle';load()}
+      catch(x){alert(x.message);b.disabled=false}
+    }
+  });
+  document.addEventListener('hz-auth',()=>{CARD=null;CS='idle'});
+  window.hzKtm={cardHTML:cardHTML,view:view,qrView:qrView,openForm:openForm,printCard:printCard};
+})();
+
+
+/* Generator QR sederhana (mode byte, koreksi M, versi 1-6). Memberi window.hzQR(teks) -> {n, d[]} */
+(function(root){
+  var DC={1:[16,1],2:[28,1],3:[44,1],4:[32,2],5:[43,2],6:[27,4]};          /* data per blok, jumlah blok */
+  var EC={1:10,2:16,3:26,4:18,5:24,6:16};                                  /* ecc per blok */
+  var AL={1:[],2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34]};
+  var EXP=[],LOG=[];(function(){var x=1;for(var i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}for(i=255;i<512;i++)EXP[i]=EXP[i-255]})();
+  function mul(a,b){return a&&b?EXP[LOG[a]+LOG[b]]:0}
+  function gen(n){var p=[1];for(var i=0;i<n;i++){var q=[];for(var j=0;j<=p.length;j++)q[j]=(j<p.length?p[j]:0)^(j>0?mul(p[j-1],EXP[i]):0);p=q}return p}
+  function rs(data,n){var g=gen(n),r=[];for(var i=0;i<n;i++)r[i]=0;
+    data.forEach(function(b){var f=b^r[0];r.shift();r.push(0);for(var i=0;i<n;i++)r[i]^=mul(g[i+1],f)});return r}
+  function utf8(s){var o=[];s=unescape(encodeURIComponent(s));for(var i=0;i<s.length;i++)o.push(s.charCodeAt(i));return o}
+  function build(text){
+    var by=utf8(text),v=0;
+    for(var k=1;k<=6;k++){if(by.length<=DC[k][0]*DC[k][1]-2){v=k;break}}
+    if(!v)throw new Error('Teks QR terlalu panjang');
+    var total=DC[v][0]*DC[v][1],bits=[];
+    function put(val,len){for(var i=len-1;i>=0;i--)bits.push((val>>i)&1)}
+    put(4,4);put(by.length,8);by.forEach(function(b){put(b,8)});
+    for(var t=0;t<4&&bits.length<total*8;t++)bits.push(0);
+    while(bits.length%8)bits.push(0);
+    var cw=[];for(var i=0;i<bits.length;i+=8){var x=0;for(var j=0;j<8;j++)x=x*2+bits[i+j];cw.push(x)}
+    for(var pad=0;cw.length<total;pad++)cw.push(pad%2?0x11:0xEC);
+    var nb=DC[v][1],bl=[],ec=[];
+    for(i=0;i<nb;i++){var d=cw.slice(i*DC[v][0],(i+1)*DC[v][0]);bl.push(d);ec.push(rs(d,EC[v]))}
+    var out=[];for(i=0;i<DC[v][0];i++)bl.forEach(function(b){out.push(b[i])});
+    for(i=0;i<EC[v];i++)ec.forEach(function(e){out.push(e[i])});
+    var fb=[];out.forEach(function(b){for(var i=7;i>=0;i--)fb.push((b>>i)&1)});
+    var rem=v>=2?7:0;for(i=0;i<rem;i++)fb.push(0);
+    return {v:v,bits:fb};
+  }
+  function fmtBits(mask){var d=(0<<3)|mask,r=d;for(var i=0;i<10;i++)r=(r<<1)^((r>>9)*0x537);return((d<<10)|r)^0x5412}
+  function make(text){
+    var B=build(text),v=B.v,n=17+4*v,M=[],F=[];
+    for(var i=0;i<n;i++){M.push(new Array(n).fill(0));F.push(new Array(n).fill(false))}
+    function set(r,c,val){if(r>=0&&c>=0&&r<n&&c<n){M[r][c]=val?1:0;F[r][c]=true}}
+    function finder(r,c){for(var dy=-1;dy<=7;dy++)for(var dx=-1;dx<=7;dx++){var on=dy>=0&&dy<=6&&dx>=0&&dx<=6&&(dy==0||dy==6||dx==0||dx==6||(dy>=2&&dy<=4&&dx>=2&&dx<=4));set(r+dy,c+dx,on)}}
+    finder(0,0);finder(0,n-7);finder(n-7,0);
+    for(i=8;i<n-8;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+    var al=AL[v];al.forEach(function(r){al.forEach(function(c){
+      if((r==6&&c==6)||(r==6&&c==al[al.length-1])||(r==al[al.length-1]&&c==6))return;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)set(r+dy,c+dx,Math.max(Math.abs(dy),Math.abs(dx))!=1)})});
+    set(n-8,8,true);
+    for(i=0;i<9;i++){F[8][i]=true;F[i][8]=true}for(i=0;i<8;i++){F[8][n-1-i]=true;F[n-1-i][8]=true}
+    var k=0,up=true;
+    for(var cx=n-1;cx>0;cx-=2){if(cx==6)cx=5;
+      for(var vi=0;vi<n;vi++){var y=up?n-1-vi:vi;
+        for(var j=0;j<2;j++){var x=cx-j;if(!F[y][x]){M[y][x]=k<B.bits.length?B.bits[k]:0;k++}}}
+      up=!up}
+    var mf=[function(r,c){return(r+c)%2==0},function(r){return r%2==0},function(r,c){return c%3==0},function(r,c){return(r+c)%3==0},function(r,c){return(Math.floor(r/2)+Math.floor(c/3))%2==0},function(r,c){return r*c%2+r*c%3==0},function(r,c){return(r*c%2+r*c%3)%2==0},function(r,c){return((r+c)%2+r*c%3)%2==0}];
+    function withMask(m){
+      var A=M.map(function(row){return row.slice()});
+      for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(!F[r][c]&&mf[m](r,c))A[r][c]^=1;
+      var f=fmtBits(m);
+      function sb(r,c,i){A[r][c]=(f>>i)&1}
+      for(var i=0;i<=5;i++)sb(i,8,i);sb(7,8,6);sb(8,8,7);sb(8,7,8);for(i=9;i<15;i++)sb(8,14-i,i);
+      for(i=0;i<8;i++)sb(8,n-1-i,i);for(i=8;i<15;i++)sb(n-15+i,8,i);
+      A[n-8][8]=1;return A}
+    function pen(A){
+      var p=0,r,c,i;
+      for(r=0;r<n;r++){var run=1;for(c=1;c<n;c++){if(A[r][c]==A[r][c-1]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+      for(c=0;c<n;c++){run=1;for(r=1;r<n;r++){if(A[r][c]==A[r-1][c]){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+      for(r=0;r<n-1;r++)for(c=0;c<n-1;c++){var s=A[r][c];if(s==A[r][c+1]&&s==A[r+1][c]&&s==A[r+1][c+1])p+=3}
+      var pt=[1,0,1,1,1,0,1,0,0,0,0],pt2=pt.slice().reverse();
+      function chk(get){for(var a=0;a<n;a++)for(var b=0;b<=n-11;b++){var m1=true,m2=true;for(var t=0;t<11;t++){var x=get(a,b+t);if(x!=pt[t])m1=false;if(x!=pt2[t])m2=false}if(m1)p+=40;if(m2)p+=40}}
+      chk(function(a,b){return A[a][b]});chk(function(a,b){return A[b][a]});
+      var dk=0;for(r=0;r<n;r++)for(c=0;c<n;c++)dk+=A[r][c];
+      p+=Math.floor(Math.abs(dk*20-n*n*10)/(n*n))*10;return p}
+    var best=null,bp=1e9;for(var m=0;m<8;m++){var A=withMask(m),pp=pen(A);if(pp<bp){bp=pp;best=A}}
+    return {n:n,d:best};
+  }
+  root.hzQR=make;
+  root.hzQRsvg=function(text,fg){
+    var q=make(text),n=q.n,p=[];
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.d[r][c])p.push('M'+(c+4)+' '+(r+4)+'h1v1h-1z');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+p.join('')+'" fill="'+(fg||'#000')+'"/></svg>';
+  };
+})(typeof window!=='undefined'?window:globalThis);
+;(function(){
+  const G=id=>document.getElementById(id);
+  const LOGO=location.origin+'/logo.png';
+  const A_=()=>window.hzAcct&&hzAcct();
+  const todayISO=()=>{const d=new Date(Date.now()+7*36e5);return d.toISOString().slice(0,10)};
+
+  /* ---------- gaya ---------- */
+  const KCSS='.kc{position:relative;width:calc(54*var(--u));height:calc(85.6*var(--u));border-radius:calc(3.2*var(--u));overflow:hidden;font-family:Inter,Arial,sans-serif;box-sizing:border-box;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+  +'.kc-f{background:linear-gradient(165deg,#14584d,#103B36 55%,#0a2824);color:#fff;display:flex;flex-direction:column;align-items:center}'
+  +'.kc-h{display:flex;align-items:center;gap:calc(1.6*var(--u));width:100%;padding:calc(4*var(--u)) calc(4*var(--u)) 0;box-sizing:border-box}'
+  +'.kc-l{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;background:#fff;object-fit:contain;flex:none}'
+  +'.kc-n{display:flex;flex-direction:column;line-height:1.15}.kc-n b{font-size:calc(3.1*var(--u));color:#E5C98B;letter-spacing:.04em}.kc-n i{font-size:calc(2.3*var(--u));font-style:normal;opacity:.8}'
+  +'.kc-t{margin-top:calc(3*var(--u));font-size:calc(3.2*var(--u));font-weight:800;letter-spacing:.18em;color:#C9A96A}'
+  +'.kc-p{margin-top:calc(2*var(--u));width:calc(26*var(--u));height:calc(34.7*var(--u));border-radius:calc(2*var(--u));padding:calc(.7*var(--u));background:linear-gradient(135deg,#E5C98B,#C9A96A);box-sizing:border-box}'
+  +'.kc-p img{width:100%;height:100%;object-fit:cover;border-radius:calc(1.4*var(--u));display:block;background:#ddd}'
+  +'.kc-na{margin-top:calc(2.4*var(--u));padding:0 calc(3*var(--u));text-align:center;font-weight:800;line-height:1.18;max-height:calc(12*var(--u));overflow:hidden;overflow-wrap:anywhere}'
+  +'.kc-id{margin-top:calc(1*var(--u));font:700 calc(3.6*var(--u)) "Courier New",monospace;color:#E5C98B;letter-spacing:.08em}'
+  +'.kc-b{position:absolute;left:0;right:0;bottom:0;background:#C9A96A;color:#103B36;text-align:center;font-weight:800;font-size:calc(2.8*var(--u));letter-spacing:.3em;padding:calc(2*var(--u)) 0}'
+  +'.kc-k{background:#fff;color:#1c2b26;display:flex;flex-direction:column;align-items:center;border:calc(.25*var(--u)) solid #dfe6e3}'
+  +'.kc-ht{width:100%;background:#103B36;color:#E5C98B;text-align:center;font-weight:800;font-size:calc(2.8*var(--u));letter-spacing:.16em;padding:calc(3*var(--u)) 0}'
+  +'.kc-q{margin-top:calc(3*var(--u));width:calc(28*var(--u));height:calc(28*var(--u))}.kc-q svg{width:100%;height:100%;display:block}'
+  +'.kc-ql{font-size:calc(2.4*var(--u));font-weight:800;letter-spacing:.2em;color:#103B36;margin-top:calc(1.2*var(--u))}'
+  +'.kc-d{width:100%;padding:calc(2.5*var(--u)) calc(5*var(--u)) 0;box-sizing:border-box;font-size:calc(2.55*var(--u));line-height:1.35}'
+  +'.kc-d div{display:flex;gap:calc(1.5*var(--u));margin-bottom:calc(1.1*var(--u))}.kc-d span{flex:none;width:calc(11*var(--u));color:#6b7a75}.kc-d b{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}'
+  +'.kc-d .kc-ad{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'
+  +'.kc-fn{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:calc(2*var(--u));color:#8a9893;padding:calc(2*var(--u)) calc(4*var(--u))}';
+  const st=document.createElement('style');
+  st.textContent=KCSS+
+  '.kc{--u:4.4px}'+
+  '.ktr,.ktv,.ktz{position:fixed;inset:0;z-index:380;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F5F5F7;font-family:Inter,system-ui,sans-serif;color:#1c2b26;animation:aU .26s var(--ease)}'+
+  '.ktr[hidden],.ktv[hidden],.ktz[hidden]{display:none}'+
+  '.rg-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:#103B36;color:#fff}.rg-bar b{font:700 16px Inter,system-ui}.rg-bar button{border:0;background:none;color:#fff;font-size:20px;padding:4px 8px}'+
+  '.rg-in{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}'+
+  '.rg-w{padding:13px 14px;border-radius:14px;background:#FFF6DC;border:1px solid #F0DDA0;color:#6b5311;font-size:12.5px;line-height:1.55;margin-bottom:14px}.rg-w b{display:block;margin-bottom:3px}'+
+  '.ktr h4{margin:18px 2px 8px;font:700 12px Inter,system-ui;letter-spacing:.1em;color:#6b7a75;text-transform:uppercase}'+
+  '.ktr label.f{display:block;margin-bottom:11px}.ktr label.f span{display:block;font:600 12px Inter,system-ui;color:#5b6b65;margin-bottom:5px}'+
+  '.ktr input[type=text],.ktr input[type=tel],.ktr input[type=date],.ktr textarea,.ktr select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dfe6e3;border-radius:12px;font:15px/1.4 Inter,system-ui;background:#fff;color:#1c2b26;outline:none;resize:none}'+
+  '.ktr input:focus,.ktr textarea:focus,.ktr select:focus{border-color:#103B36}'+
+  '.ktr .sx{display:flex;gap:10px}.ktr .sx button{flex:1;padding:12px;border:1px solid #dfe6e3;border-radius:12px;background:#fff;font:600 14px Inter,system-ui;color:#5b6b65}.ktr .sx button.on{background:#103B36;border-color:#103B36;color:#fff}'+
+  '.rg-ph{width:150px;height:200px;margin:4px auto 10px;border-radius:14px;border:2px dashed #b9c8c2;background:#fff center/cover no-repeat;display:grid;place-items:center;text-align:center;font-size:12px;color:#8a9893;padding:8px;box-sizing:border-box}'+
+  '.rg-pb{display:flex;gap:10px;justify-content:center;margin-bottom:10px}.rg-pb button{padding:10px 14px;border:0;border-radius:99px;background:#e6f0ec;color:#103B36;font:600 13px Inter,system-ui}'+
+  '.rg-tips{margin:0 0 4px;padding:0 0 0 18px;font-size:12px;line-height:1.7;color:#5b6b65}'+
+  '.rg-ck{display:flex;gap:10px;align-items:flex-start;margin:16px 0 6px;font-size:12.5px;line-height:1.5;color:#3f4f49}.rg-ck input{margin-top:3px;width:18px;height:18px;accent-color:#103B36;flex:none}'+
+  '.rg-err{min-height:18px;font-size:12.5px;color:#c0392b;margin:6px 2px 8px}'+
+  '.rg-go{width:100%;padding:14px;border:0;border-radius:14px;background:#103B36;color:#fff;font:700 15px Inter,system-ui}.rg-go:disabled{opacity:.6}'+
+  '.rg-cn{width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#6b7a75;font:600 13.5px Inter,system-ui}'+
+  '.kv-in{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}.kv-cards{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:6px 0 18px}'+
+  '.kv-b{width:100%;padding:13px;margin-bottom:9px;border:0;border-radius:14px;background:#103B36;color:#fff;font:600 14.5px Inter,system-ui}.kv-b.g{background:#e6f0ec;color:#103B36}'+
+  '.kv-n{font-size:12px;color:#6b7a75;line-height:1.55;text-align:center;margin-top:8px}'+
+  '.ktz{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}.ktz svg{width:min(78vw,340px);height:min(78vw,340px)}.ktz b{font:800 20px Inter,system-ui;margin-top:16px}.ktz code{font:700 16px "Courier New",monospace;color:#103B36;margin-top:4px}.ktz small{margin-top:14px;color:#8a9893;font-size:12.5px}'+
+  '.ktm-row{display:flex;gap:14px;align-items:center}.ktm-row .kc{--u:2.2px;box-shadow:0 6px 18px rgba(16,59,54,.25)}.ktm-row .tx{flex:1;min-width:0}.ktm-row b{display:block;font:700 15px Inter,system-ui;overflow-wrap:anywhere}.ktm-row code{font:700 12.5px "Courier New",monospace;color:#6b7a75}';
+  document.head.appendChild(st);
+
+  /* ---------- kartu ---------- */
+  function cardHTML(c){
+    const L=c.name.length,fs=L>30?3.2:L>22?3.8:4.4;
+    const dob=(typeof fmt==='function'?fmt(c.dob):'')||c.dob;
+    const front='<div class="kc kc-f"><div class="kc-h"><img class="kc-l" src="'+LOGO+'" alt="" onerror="this.remove()"><div class="kc-n"><b>MAJELIS ASY-SYIFAA</b><b>WAL MARZUUQIYYAH</b><i>Cijerah · Bandung</i></div></div><div class="kc-t">KARTU TANDA SANTRI</div><div class="kc-p"><img src="'+esc(c.photo)+'" alt=""></div><div class="kc-na" style="font-size:calc('+fs+'*var(--u))">'+esc(c.name)+'</div><div class="kc-id">'+esc(c.nis)+'</div><div class="kc-b">SANTRI</div></div>';
+    const back='<div class="kc kc-k"><div class="kc-ht">BARCODE ABSENSI</div><div class="kc-q">'+hzQRsvg(c.qr,'#103B36')+'</div><div class="kc-ql">'+esc(c.nis)+'</div><div class="kc-d"><div><span>Lahir</span><b>'+esc(c.pob)+', '+esc(dob)+'</b></div><div><span>Kelamin</span><b>'+(c.sex==='L'?'Laki-laki':'Perempuan')+'</b></div><div><span>Wali</span><b>'+esc(c.wali)+'</b></div><div><span>Alamat</span><b class="kc-ad">'+esc(c.addr)+'</b></div></div><div class="kc-fn">Kartu wajib dibawa saat kegiatan. Jika menemukan kartu ini, mohon kembalikan ke pihak majelis.</div></div>';
+    return {front:front,back:back};
+  }
+  function printCard(c){
+    const k=cardHTML(c);
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Kartu Tanda Santri - '+esc(c.name)+'</title><style>@page{size:54mm 85.6mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}'+KCSS+'.kc{--u:1mm;border-radius:0;page-break-after:always;break-after:page}.kc:last-child{page-break-after:auto;break-after:auto}</style></head><body>'+k.front+k.back+'<script>onload=function(){setTimeout(function(){print()},700)}<\/script></body></html>';
+    const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank');
+    if(!w){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;opacity:0';f.srcdoc=html;document.body.appendChild(f);setTimeout(()=>f.remove(),60000)}
+  }
+  let KV=null,KZ=null;
+  function view(c){
+    if(!KV){KV=document.createElement('div');KV.className='ktv';KV.hidden=true;document.body.appendChild(KV)}
+    const k=cardHTML(c);
+    KV.innerHTML='<div class="rg-bar" style="position:sticky"><b>Kartu Tanda Santri</b><button id="kvX" aria-label="Tutup">✕</button></div><div class="kv-in"><div class="kv-cards">'+k.front+k.back+'</div><button class="kv-b" id="kvP">Cetak / simpan PDF</button><button class="kv-b g" id="kvQ">Tampilkan barcode absensi</button><p class="kv-n">Di jendela cetak pilih <b>Simpan sebagai PDF</b> untuk berkas, atau pilih printer. Ukuran halaman otomatis 54 × 85,6 mm (depan dan belakang).</p></div>';
+    KV.hidden=false;document.body.style.overflow='hidden';
+    G('kvX').onclick=()=>{KV.hidden=true;document.body.style.overflow=''};
+    G('kvP').onclick=()=>printCard(c);
+    G('kvQ').onclick=()=>qrView(c);
+  }
+  function qrView(c){
+    if(!KZ){KZ=document.createElement('div');KZ.className='ktz';KZ.hidden=true;document.body.appendChild(KZ);KZ.onclick=()=>{KZ.hidden=true}}
+    KZ.innerHTML=hzQRsvg(c.qr,'#000')+'<b>'+esc(c.name)+'</b><code>'+esc(c.nis)+'</code><small>Tunjukkan kepada panitia. Ketuk layar untuk menutup.</small>';
+    KZ.hidden=false;
+  }
+
+  /* ---------- foto ---------- */
+  function procPhoto(file){
+    return new Promise((ok,no)=>{
+      const im=new Image(),u=URL.createObjectURL(file);
+      im.onerror=()=>no(new Error('Foto tidak bisa dibaca. Coba foto lain.'));
+      im.onload=async()=>{
+        URL.revokeObjectURL(u);
+        const W=im.naturalWidth,H=im.naturalHeight;
+        if(Math.min(W,H)<360)return no(new Error('Foto terlalu kecil. Gunakan foto yang lebih jelas.'));
+        let cw=W,ch=W*4/3;if(ch>H){ch=H;cw=H*3/4}
+        const sx=(W-cw)/2,sy=Math.max(0,Math.min(H-ch,(H-ch)*.3));
+        const c=document.createElement('canvas');c.width=480;c.height=640;
+        const x=c.getContext('2d');x.drawImage(im,sx,sy,cw,ch,0,0,480,640);
+        const d=x.getImageData(0,0,480,640).data;let s=0,s2=0,n=0;
+        for(let i=0;i<d.length;i+=64){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];s+=l;s2+=l*l;n++}
+        const m=s/n,sd=Math.sqrt(Math.max(0,s2/n-m*m));
+        if(m<55)return no(new Error('Foto terlalu gelap. Ambil di tempat yang lebih terang.'));
+        if(m>225)return no(new Error('Foto terlalu terang. Hindari cahaya yang menyilaukan.'));
+        if(sd<20)return no(new Error('Foto tampak kosong atau tidak jelas. Ambil ulang.'));
+        if('FaceDetector' in window){
+          try{
+            const f=await new FaceDetector({fastMode:true,maxDetectedFaces:4}).detect(c);
+            if(f.length===0)return no(new Error('Wajah tidak terdeteksi. Pastikan wajah terlihat jelas menghadap depan.'));
+            if(f.length>1)return no(new Error('Foto harus berisi satu orang saja.'));
+            if(f[0].boundingBox.height<640*.2)return no(new Error('Wajah terlalu kecil. Dekatkan kamera.'));
+          }catch(e){}
+        }
+        let q=.85,out=c.toDataURL('image/jpeg',q);
+        while(out.length>400000&&q>.5){q-=.1;out=c.toDataURL('image/jpeg',q)}
+        ok(out);
+      };
+      im.src=u;
+    });
+  }
+
+  /* ---------- formulir data santri ---------- */
+  let RG=null;
+  function openForm(base,mode){
+    return new Promise(res=>{
+      if(!RG){RG=document.createElement('div');RG.className='ktr';RG.hidden=true;document.body.appendChild(RG)}
+      let photo='',sex='';
+      RG.innerHTML='<div class="rg-bar"><b>Data Kartu Tanda Santri</b><button id="rgX" aria-label="Tutup">✕</button></div><div class="rg-in">'
+      +'<div class="rg-w"><b>Isi dengan data yang benar</b>Data ini dipakai untuk Kartu Tanda Santri dan diperiksa admin sebelum akun disetujui. Isi sesuai Kartu Keluarga atau akta kelahiran. Data yang tidak sesuai atau foto yang asal-asalan akan ditolak.</div>'
+      +'<h4>Data diri</h4>'
+      +'<label class="f"><span>Nama lengkap (sesuai identitas)</span><input type="text" id="rgN" maxlength="60" autocapitalize="words" autocomplete="off" value="'+esc((base&&base.name)||'')+'"></label>'
+      +'<label class="f"><span>Tempat lahir</span><input type="text" id="rgP" maxlength="40" autocapitalize="words" autocomplete="off"></label>'
+      +'<label class="f"><span>Tanggal lahir</span><input type="date" id="rgD" max="'+todayISO()+'"></label>'
+      +'<label class="f"><span>Jenis kelamin</span></label><div class="sx" style="margin:-6px 0 11px"><button type="button" data-sx="L">Laki-laki</button><button type="button" data-sx="P">Perempuan</button></div>'
+      +'<label class="f"><span>Alamat lengkap</span><textarea id="rgA" rows="3" maxlength="200" placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota"></textarea></label>'
+      +'<h4>Orang tua / wali</h4>'
+      +'<label class="f"><span>Nama orang tua / wali</span><input type="text" id="rgW" maxlength="60" autocapitalize="words" autocomplete="off"></label>'
+      +'<label class="f"><span>WhatsApp orang tua / wali</span><input type="tel" id="rgT" maxlength="16" inputmode="tel" placeholder="08xxxxxxxxxx"></label>'
+      +'<h4>Pas foto</h4><div class="rg-ph" id="rgPh"><span>Belum ada foto</span></div>'
+      +'<div class="rg-pb"><button type="button" id="rgCam">Ambil foto</button><button type="button" id="rgGal">Pilih dari galeri</button></div>'
+      +'<input type="file" id="rgF1" accept="image/*" capture="user" hidden><input type="file" id="rgF2" accept="image/*" hidden>'
+      +'<ul class="rg-tips"><li>Wajah terlihat jelas, <b>menghadap depan</b>, hanya satu orang.</li><li>Latar polos dan terang, tidak ada bayangan di wajah.</li><li>Berpakaian rapi dan sopan (berpeci atau berkerudung rapi).</li><li>Tanpa filter, stiker, atau kacamata hitam.</li><li>Foto sendiri langsung, bukan foto dari layar atau foto kelompok.</li></ul>'
+      +'<label class="rg-ck"><input type="checkbox" id="rgOk"><span>Saya menyatakan data di atas benar sesuai identitas asli, dan foto adalah foto saya sendiri.</span></label>'
+      +'<div class="rg-err" id="rgE"></div><button class="rg-go" id="rgS">'+(mode==='save'?'Simpan data kartu':'Kirim pendaftaran')+'</button><button class="rg-cn" id="rgC">Batal</button></div>';
+      RG.hidden=false;document.body.style.overflow='hidden';RG.scrollTop=0;
+      const close=r=>{RG.hidden=true;document.body.style.overflow='';res(r)};
+      G('rgX').onclick=G('rgC').onclick=()=>close({cancel:true});
+      RG.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{sex=b.dataset.sx;RG.querySelectorAll('[data-sx]').forEach(x=>x.classList.toggle('on',x===b))});
+      ['rgN','rgP','rgW'].forEach(id=>G(id).addEventListener('blur',e=>{const v=e.target.value.trim();if(v&&(v===v.toLowerCase()||v===v.toUpperCase()))e.target.value=v.toLowerCase().replace(/(^|[\s.'-])([a-z])/g,(m,a,b)=>a+b.toUpperCase())}));
+      const pick=async e=>{
+        const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+        G('rgE').textContent='Memeriksa foto…';
+        try{photo=await procPhoto(f);const ph=G('rgPh');ph.style.backgroundImage='url('+photo+')';ph.style.borderStyle='solid';ph.firstChild&&(ph.firstChild.style.display='none');G('rgE').textContent=''}
+        catch(x){photo='';G('rgE').textContent=x.message;const ph=G('rgPh');ph.style.backgroundImage='';ph.style.borderStyle='dashed';if(ph.firstChild)ph.firstChild.style.display=''}
+      };
+      G('rgF1').onchange=pick;G('rgF2').onchange=pick;
+      G('rgCam').onclick=()=>G('rgF1').click();G('rgGal').onclick=()=>G('rgF2').click();
+      G('rgS').onclick=()=>{
+        const v=id=>G(id).value.replace(/\s+/g,' ').trim(),E=m=>{G('rgE').textContent=m;return false};
+        const nm=v('rgN'),pb=v('rgP'),dob=G('rgD').value,ad=v('rgA'),wl=v('rgW'),wa=G('rgT').value.replace(/\D/g,'');
+        if(!/^[A-Za-z][A-Za-z .'\-]{2,58}$/.test(nm)||nm.split(' ').length<2)return E('Tulis nama lengkap sesuai identitas (minimal 2 kata, tanpa angka).');
+        if(!/^[A-Za-z][A-Za-z .'\-]{1,38}$/.test(pb))return E('Isi tempat lahir.');
+        if(!dob)return E('Pilih tanggal lahir.');
+        const age=(Date.now()-new Date(dob+'T12:00:00').getTime())/31557600000;if(!(age>=4&&age<=40))return E('Tanggal lahir tidak sesuai. Periksa kembali.');
+        if(!sex)return E('Pilih jenis kelamin.');
+        if(ad.length<10)return E('Alamat minimal 10 karakter.');
+        if(!/^[A-Za-z][A-Za-z .'\-]{2,58}$/.test(wl))return E('Isi nama orang tua / wali.');
+        if(!/^(0|62|8)\d{8,13}$/.test(wa))return E('Nomor WhatsApp orang tua / wali tidak valid.');
+        if(!photo)return E('Foto wajib diunggah.');
+        if(!G('rgOk').checked)return E('Centang pernyataan di bagian bawah.');
+        const profile={name:nm,pob:pb,dob:dob,sex:sex,addr:ad,wali:wl,waWali:wa,photo:photo};
+        close({data:profile});
+      };
+    });
+  }
+
+  /* ---------- pendaftaran santri: sisipkan formulir sebelum dikirim ---------- */
+  const _bridge=bridge;
+  bridge=function(a,d){
+    if(a==='register'&&d&&d.role==='santri'&&!d.profile){
+      return openForm(d,'register').then(r=>{
+        if(r.cancel)return {ok:false,message:'Pendaftaran dibatalkan.'};
+        return _bridge(a,Object.assign({},d,{name:r.data.name,profile:r.data}));
+      });
+    }
+    return _bridge.apply(this,arguments);
+  };
+
+  /* ---------- kartu di Pengaturan (khusus santri) ---------- */
+  let CARD=null,CS='idle',CM='';
+  async function load(){
+    const A=A_();if(!A)return;CS='loading';paint();
+    try{
+      const r=await bridge('getMyCard',{utoken:A.token});
+      if(r&&r.auth===false){CS='err';CM=r.message||'Sesi berakhir.'}
+      else if(!r||!r.ok){CS='err';CM=(r&&r.message)||'Gagal memuat kartu.'}
+      else if(r.none){CS='none'}
+      else{CARD=r.card;CS='ok'}
+    }catch(e){CS='err';CM='Gagal memuat kartu. Periksa koneksi.'}
+    paint();
+  }
+  function paint(){
+    const box=G('ktmBox');if(!box)return;
+    if(CS==='loading'||CS==='idle')box.innerHTML='<div class="st-r"><span>Memuat kartu…</span></div>';
+    else if(CS==='none')box.innerHTML='<p class="st-note" style="margin:12px 0">Data Kartu Tanda Santri belum lengkap. Lengkapi untuk mendapatkan kartu dan barcode absensi.</p><button class="st-btn" data-kt="fill">Lengkapi data kartu</button>';
+    else if(CS==='err')box.innerHTML='<p class="st-note" style="margin:12px 0">'+esc(CM)+'</p><button class="st-btn ghost" data-kt="retry">Coba lagi</button>';
+    else{
+      const k=cardHTML(CARD);
+      box.innerHTML='<div class="ktm-row ktm">'+k.front+'<div class="tx"><b>'+esc(CARD.name)+'</b><code>'+esc(CARD.nis)+'</code></div></div><button class="st-btn" data-kt="view" style="margin-top:14px">Lihat kartu & cetak</button><button class="st-btn ghost" data-kt="qr">Barcode absensi</button>';
+    }
+  }
+  function mount(){
+    const a=A_();if(!a||!a.user||a.user.role!=='santri')return;
+    const body=G('stBody');if(!body||G('ktmBox'))return;
+    const akun=[...body.querySelectorAll('h4')].find(h=>h.textContent.trim()==='Akun');if(!akun)return;
+    const h=document.createElement('h4');h.textContent='Kartu Tanda Santri';
+    const g=document.createElement('div');g.className='st-g';g.id='ktmBox';
+    akun.before(h);akun.before(g);
+    if(CS==='idle')load();else paint();
+  }
+  const sb=G('stBody');if(sb)new MutationObserver(mount).observe(sb,{childList:true});
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-kt]');if(!b)return;
+    const a=b.dataset.kt;
+    if(a==='retry')return load();
+    if(a==='view'&&CARD)return view(CARD);
+    if(a==='qr'&&CARD)return qrView(CARD);
+    if(a==='fill'){
+      const A=A_(),r=await openForm({name:(A&&A.user.name)||''},'save');if(r.cancel||!A)return;
+      b.disabled=true;
+      try{const x=await bridge('saveProfile',{utoken:A.token,profile:r.data});if(!x||!x.ok)throw new Error((x&&x.message)||'Gagal menyimpan.');CS='idle';load()}
+      catch(x){alert(x.message);b.disabled=false}
+    }
+  });
+  document.addEventListener('hz-auth',()=>{CARD=null;CS='idle'});
+  window.hzKtm={cardHTML:cardHTML,view:view,qrView:qrView,openForm:openForm,printCard:printCard};
+})();
+</script>
+      
 </body>
 </html>
