@@ -1,0 +1,23 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kirim Pengumuman</title>
+<style>body{font-family:system-ui,sans-serif;background:#f3f6f4;margin:0;padding:20px}main{max-width:460px;margin:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 18px #0001}h1{font-size:19px;margin:0 0 14px;color:#0f5c3a}label{display:block;font-size:13px;margin:12px 0 4px;color:#444}input,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cdd6d0;border-radius:10px;font:inherit}textarea{min-height:90px}button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:#0f5c3a;color:#fff;font:600 15px inherit;font-family:inherit}button:disabled{opacity:.5}#m{margin-top:12px;font-size:14px}</style></head><body><main>
+<h1>Kirim pengumuman ke semua jamaah</h1>
+<label>Kunci admin</label><input id="k" type="password" autocomplete="off">
+<label>Judul (maks 80 huruf)</label><input id="t" maxlength="80" placeholder="Ngaji malam ini">
+<label>Isi (maks 240 huruf)</label><textarea id="b" maxlength="240" placeholder="Insya Allah dimulai pukul 19.30"></textarea>
+<button id="s">Kirim sekarang</button><div id="m"></div></main>
+<script>
+const PUSH_URL='GANTI_DENGAN_ALAMAT_WORKER';
+const $=i=>document.getElementById(i);
+try{$('k').value=localStorage.getItem('hz_ak')||''}catch(e){}
+$('s').onclick=async()=>{
+  const s=$('s'),m=$('m');s.disabled=true;m.textContent='Mengirim...';
+  try{
+    const r=await fetch(PUSH_URL+'/send',{method:'POST',body:JSON.stringify({key:$('k').value.trim(),title:$('t').value,body:$('b').value})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.message||'Gagal');
+    try{localStorage.setItem('hz_ak',$('k').value.trim())}catch(e){}
+    m.textContent='Terkirim ke '+j.sent+' perangkat.';$('t').value='';$('b').value='';
+  }catch(e){m.textContent='Gagal: '+e.message}
+  s.disabled=false;
+};
+</script></body></html>
