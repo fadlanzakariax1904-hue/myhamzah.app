@@ -2929,6 +2929,64 @@ setTimeout(function(){loadReactions()},6000);
   addEventListener('resize',mv);addEventListener('load',()=>{mv();setTimeout(mv,400)});mv();
 })();
 </script>
+
+<script>
+/* ===== NOTIFIKASI (script baru, paling akhir sebelum </body>) ===== */
+;(function(){
+  const PUSH_URL='https://super-surf-d31dhz-notif.zaklanco.workers.dev';
+  const G=id=>document.getElementById(id);
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  async function reg(){
+    const r=await navigator.serviceWorker.ready;
+    try{const c=await caches.open('hz-cfg');await c.put('/_push',new Response(PUSH_URL))}catch(e){}
+    return r;
+  }
+  async function isOn(){
+    if(!can||Notification.permission!=='granted')return false;
+    try{return !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription())}catch(e){return false}
+  }
+  async function enable(){
+    const r=await reg();
+    const k=(await (await fetch(PUSH_URL+'/key')).json()).key;
+    const p=await Notification.requestPermission();
+    if(p!=='granted')throw new Error('Izin notifikasi ditolak. Aktifkan lewat pengaturan browser/HP.');
+    const s=(await r.pushManager.getSubscription())||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k)});
+    const x=await fetch(PUSH_URL+'/sub',{method:'POST',body:JSON.stringify({subscription:s.toJSON()})});
+    if(!x.ok)throw new Error('Gagal mendaftarkan. Coba lagi.');
+  }
+  async function disable(){
+    const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
+    if(s){try{await fetch(PUSH_URL+'/unsub',{method:'POST',body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}await s.unsubscribe()}
+  }
+  async function paint(){
+    const b=G('npBox');if(!b)return;
+    if(PUSH_URL.indexOf('GANTI')===0){b.innerHTML='';return}
+    if(!can){b.innerHTML='<div style="font-size:13px;opacity:.75;margin-bottom:8px">'+(ios&&!standalone?'Di iPhone, pasang aplikasi dulu (Share → Add to Home Screen), lalu buka dari ikon di layar utama untuk mengaktifkan notifikasi.':'Browser ini belum mendukung notifikasi.')+'</div>';return}
+    const on=await isOn();
+    b.innerHTML=on?'<div style="font-size:13px;opacity:.75;margin-bottom:8px">Notifikasi aktif di perangkat ini.</div><button class="st-btn ghost" data-np="off">Matikan notifikasi</button>':'<button class="st-btn" data-np="on">Aktifkan notifikasi</button>';
+  }
+  function mount(){
+    const body=G('stBody');if(!body||G('npBox'))return;
+    if(PUSH_URL.indexOf('GANTI')===0)return;
+    const h=document.createElement('h4');h.textContent='Notifikasi';
+    const g=document.createElement('div');g.className='st-g';g.id='npBox';
+    const akun=[...body.querySelectorAll('h4')].find(x=>x.textContent.trim()==='Akun');
+    if(akun){akun.before(h);akun.before(g)}else{body.appendChild(h);body.appendChild(g)}
+    paint();
+  }
+  const sb=G('stBody');if(sb)new MutationObserver(mount).observe(sb,{childList:true});
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-np]');if(!b)return;
+    b.disabled=true;
+    try{if(b.dataset.np==='on')await enable();else await disable()}
+    catch(x){alert(x.message||'Gagal.')}
+    paint();
+  });
+})();
+</script>
       
 </body>
 </html>
