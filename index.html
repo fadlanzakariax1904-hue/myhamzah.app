@@ -2981,7 +2981,7 @@ setTimeout(function(){loadReactions()},6000);
   document.addEventListener('click',async e=>{
     const b=e.target.closest('[data-np]');if(!b)return;
     b.disabled=true;
-    try{if(b.dataset.np==='on')await enable();else await disable()}
+    try{b.disabled=true;b.textContent='Memproses...';const tm=setTimeout(()=>{b.disabled=false;b.textContent='Coba lagi';alert('Terlalu lama. Tutup aplikasi, buka lagi, lalu coba sekali lagi.')},15000);try{if(b.dataset.np==='on')await enable();else await disable()}finally{clearTimeout(tm)}}
     catch(x){alert(x.message||'Gagal.')}
     paint();
   });
