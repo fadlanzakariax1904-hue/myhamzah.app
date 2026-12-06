@@ -845,6 +845,43 @@ body:has(#v-kiblat:not(.hidden)){overflow:hidden}
 .cs-ok .c{font-size:44px}
 .cs-ok b{display:block;font:700 17px Inter,system-ui;color:#103B36;margin:8px 0 6px}
 .cs-ok p{margin:0 0 16px;font-size:13px;line-height:1.55;color:#6b7a75}
+/* ===== PREMIUM INTERACTION ===== */
+:root{--pe:cubic-bezier(.2,.8,.2,1)}
+html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+/* 1. tombol & kartu: feedback sentuhan */
+:where(button,.btn,[role=button]){transition:transform .18s var(--pe),opacity .18s var(--pe),background-color .2s var(--pe),color .2s var(--pe);touch-action:manipulation}
+button:not(:disabled):active,.btn:active{transform:scale(.97);opacity:.9}
+.pg:active,.mn:active,.ns-tap:active,.cs-opt:active,#csHero:active,.quick button:active,.row:active{transform:scale(.98);opacity:.92}
+.pg,.mn,.cs-opt,#csHero,.quick button,.row{transition:transform .2s var(--pe),opacity .2s var(--pe),background-color .2s var(--pe)}
+@media(hover:hover){button:not(:disabled):hover,.btn:hover{opacity:.93}.pg:hover,.mn:hover{transform:translateY(-1px)}}
+/* 2. navigasi bawah: indikator meluncur & transisi halaman */
+nav button{transition:color .22s var(--pe),transform .18s var(--pe)}
+nav button:active{transform:scale(.94)}
+nav button .nav-icon{transition:transform .25s var(--pe)}
+nav button.on .nav-icon{transform:translateY(-1px) scale(1.07)}
+nav.hzPill button{position:relative;z-index:1}
+nav.hzPill button.on{background:transparent!important;box-shadow:none!important}
+#navPill{position:absolute;left:0;top:0;pointer-events:none;z-index:0;will-change:transform}
+#navPill.go{transition:transform .32s var(--pe),width .32s var(--pe)}
+.view{animation:pageIn .22s var(--pe) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 3. swipe & carousel */
+.hs,#ngTrack,.ng-track,.bn-track,.nf-tabs{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.ng-dots *,.bn-d *,#ngDots *,#bnDots *{transition:width .25s var(--pe),background-color .25s var(--pe),opacity .25s var(--pe),transform .25s var(--pe)}
+/* 4. micro-interaction */
+.sw i,.sw i::before,.sw i::after{transition:background-color .2s var(--pe),transform .2s var(--pe)}
+.pc,.cs,#shr{animation:hzFade .2s ease both}
+@keyframes hzFade{from{opacity:0}to{opacity:1}}
+select,input,textarea{transition:border-color .2s var(--pe),background-color .2s var(--pe)}
+/* 5. area sentuh minimal 44px untuk tombol kecil (tanpa mengubah tata letak) */
+.rx button,#detX,#stX,#pcX,#csX,#kvX,#pwaX,.nf-tabs button,.cs-h button,.pc-h button{position:relative}
+.rx button::after,#detX::after,#stX::after,#pcX::after,#csX::after,#kvX::after,#pwaX::after,.cs-h button::after,.pc-h button::after{content:"";position:absolute;inset:-12px}
+img{-webkit-user-drag:none}
+/* aksesibilitas */
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:2px solid #C9A96A;outline-offset:2px;border-radius:8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 
   
 </style>
@@ -2868,6 +2905,28 @@ setTimeout(function(){loadReactions()},6000);
   });
   document.addEventListener('hz-auth',()=>{CARD=null;CS='idle'});
   window.hzKtm={cardHTML:cardHTML,view:view,qrView:qrView,openForm:openForm,printCard:printCard};
+})();
+</script>
+
+<script>
+/* ===== INDIKATOR MENU MELUNCUR (script baru di bagian paling akhir) ===== */
+;(function(){
+  const nav=document.querySelector('nav');if(!nav)return;
+  const on0=nav.querySelector('button.on')||nav.querySelector('button');if(!on0)return;
+  const cs=getComputedStyle(on0),col=cs.backgroundColor;
+  const pill=document.createElement('i');pill.id='navPill';
+  pill.style.background=(col&&col!=='rgba(0, 0, 0, 0)'&&col!=='transparent')?col:'#e6f0ec';
+  pill.style.borderRadius=cs.borderRadius;pill.style.boxShadow=cs.boxShadow==='none'?'':cs.boxShadow;
+  nav.insertBefore(pill,nav.firstChild);nav.classList.add('hzPill');
+  let first=true;
+  function mv(){
+    const b=nav.querySelector('button.on');if(!b||!b.offsetWidth)return;
+    pill.style.width=b.offsetWidth+'px';pill.style.height=b.offsetHeight+'px';
+    pill.style.transform='translate('+b.offsetLeft+'px,'+b.offsetTop+'px)';
+    if(first){first=false;requestAnimationFrame(()=>requestAnimationFrame(()=>pill.classList.add('go')))}
+  }
+  new MutationObserver(mv).observe(nav,{attributes:true,attributeFilter:['class'],subtree:true});
+  addEventListener('resize',mv);addEventListener('load',()=>{mv();setTimeout(mv,400)});mv();
 })();
 </script>
       
