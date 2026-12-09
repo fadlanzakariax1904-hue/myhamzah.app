@@ -2733,18 +2733,19 @@ setTimeout(function(){loadReactions()},6000);
   let S=null;
   try{S=JSON.parse(localStorage.getItem('hz_pg')||'null');if(S&&S.exp<Date.now())S=null}catch(e){S=null}
   const save=()=>{try{S?localStorage.setItem('hz_pg',JSON.stringify(S)):localStorage.removeItem('hz_pg')}catch(e){}};
+  const dev=()=>{try{let d=localStorage.getItem('hz_dv');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('hz_dv',d)}return d}catch(e){return 'x'}};
   let OV=null,TAB='jadwal',DATA=null;
   const close=()=>{if(OV){OV.remove();OV=null}};
   const ov=()=>{close();OV=document.createElement('div');OV.className='pgx';document.body.appendChild(OV);return OV};
 
   function login(){
     const o=ov();
-    o.innerHTML='<div class="pgx-lg"><h3>Opsi pengembang</h3><p>Khusus pengurus dan panitia.</p><label>Nama pengurus</label><input id="pgxN" type="text" autocomplete="off" autocapitalize="off"><label>Kata sandi</label><input id="pgxP" type="password" autocomplete="off"><div class="pgx-er" id="pgxE"></div><button class="pgx-b" id="pgxGo">Masuk</button><button class="pgx-b g" id="pgxX">Batal</button></div>';
+    o.innerHTML='<div class="pgx-lg"><h3>Opsi pengembang</h3><p>Khusus pengurus dan panitia. Masukkan kata sandi pengurus Anda.</p><label>Kata sandi</label><input id="pgxP" type="password" autocomplete="off"><div class="pgx-er" id="pgxE"></div><button class="pgx-b" id="pgxGo">Masuk</button><button class="pgx-b g" id="pgxX">Batal</button></div>';
     G('pgxX').onclick=close;
     G('pgxGo').onclick=async()=>{
       const b=G('pgxGo'),e=G('pgxE');b.disabled=true;e.textContent='';
       try{
-        const r=await bridge('pgLogin',{name:G('pgxN').value,password:G('pgxP').value});
+        const r=await bridge('pgLogin',{password:G('pgxP').value,device:dev()});
         if(!r||!r.ok)throw new Error((r&&r.message)||'Gagal masuk.');
         S={t:r.token,n:r.name,exp:Date.now()+11*36e5};save();panel();
       }catch(x){e.textContent=x.message||'Gagal masuk.';b.disabled=false}
