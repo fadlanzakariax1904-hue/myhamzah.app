@@ -2779,9 +2779,8 @@ setTimeout(function(){loadReactions()},6000);
   }
   function panel(){
     const o=ov();
-    o.innerHTML='<div class="pgx-bar"><b>Opsi pengembang · '+E(S.n)+'</b><span><button id="pgxOut">Keluar</button> <button id="pgxCl">Tutup</button></span></div><div class="pgx-in"><div class="pgx-tabs"><button data-t="jadwal">Jadwal hari ini</button><button data-t="post">Postingan</button><button data-t="info">Pengumuman</button></div><div id="pgxBody"></div></div>';
+    o.innerHTML='<div class="pgx-bar"><b>Opsi pengembang · '+E(S.n)+'</b><button id="pgxCl" aria-label="Kembali ke beranda" style="padding:8px 11px;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button></div><div class="pgx-in"><div class="pgx-tabs"><button data-t="jadwal">Jadwal hari ini</button><button data-t="post">Postingan</button><button data-t="info">Pengumuman</button></div><div id="pgxBody"></div></div>';
     G('pgxCl').onclick=close;
-    G('pgxOut').onclick=()=>{S=null;save();close()};
     load();
   }
   document.addEventListener('click',async e=>{
