@@ -1293,7 +1293,7 @@ const SK='<div class="sk"><i class="l1"></i><i class="im"></i><i class="l2"></i>
       const n=wib();
       const L=r.schedules.filter(s=>s.date===n.d||/hari ini/i.test(s.rel||'')).map(s=>{
         const a=mins(s.start),b=mins(s.end);
-        return a!==null&&n.m>=a&&(b===null||n.m<b)?Object.assign({},s,{category:'Sedang berlangsung'}):s});
+        return a!==null&&!/libur/i.test(s.category||'')&&n.m>=a&&(b===null||n.m<b)?Object.assign({},s,{category:'Sedang berlangsung'}):s});
       return Object.assign({},r,{schedules:L});
     });
   };
@@ -2707,6 +2707,117 @@ setTimeout(function(){loadReactions()},6000);
     catch(x){alert(x.message||'Gagal.')}
     clearTimeout(tm);paint();
   });
+})();
+</script>
+
+<script>
+/* ===== OPSI PENGEMBANG / PENGURUS (script baru di index.html, sebelum </body>) ===== */
+;(function(){
+  const G=id=>document.getElementById(id);
+  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const css=document.createElement('style');
+  css.textContent='#pgxTap{text-align:center;font-size:11px;color:rgba(120,130,125,.45);padding:26px 0 10px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}'+
+  '.pgx{position:fixed;inset:0;z-index:395;background:#F5F5F7;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Inter,system-ui,sans-serif;color:#1c2b26}'+
+  '.pgx-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:#103B36;color:#fff}.pgx-bar b{font-size:16px}.pgx-bar button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:8px 12px;font:600 12.5px Inter,system-ui}'+
+  '.pgx-in{max-width:520px;margin:auto;padding:16px 14px 40px}'+
+  '.pgx-tabs{display:flex;gap:6px;margin-bottom:14px}.pgx-tabs button{flex:1;padding:11px;border:0;border-radius:12px;background:#e6ece9;color:#44554f;font:600 13.5px Inter,system-ui}.pgx-tabs button.on{background:#103B36;color:#fff}'+
+  '.pgx-it{background:#fff;border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.pgx-it h5{margin:0 0 3px;font-size:14.5px}.pgx-m{font-size:12px;color:#6b7a75;line-height:1.5}'+
+  '.pgx-b{margin-top:10px;width:100%;padding:11px;border:0;border-radius:11px;background:#103B36;color:#fff;font:600 13.5px Inter,system-ui}.pgx-b.r{background:#c0392b}.pgx-b.g{background:#e6ece9;color:#103B36}.pgx-b:disabled{opacity:.55}'+
+  '.pgx-ph{width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin:8px 0 2px;display:block}.pgx-tx{font-size:13.5px;margin-top:6px;word-break:break-word;white-space:pre-line}'+
+  '.pgx-lb{display:inline-block;background:#fdecea;color:#c0392b;border-radius:99px;font:700 11px Inter,system-ui;padding:3px 9px;margin-left:6px;vertical-align:middle}'+
+  '.pgx-lg{max-width:360px;margin:12vh auto 0;background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.12)}.pgx-lg h3{margin:0 0 4px;font-size:18px;color:#103B36}.pgx-lg p{margin:0 0 12px;font-size:12.5px;color:#6b7a75}'+
+  '.pgx-lg label{display:block;font:600 12px Inter,system-ui;color:#5b6b65;margin:10px 0 4px}.pgx-lg input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dfe6e3;border-radius:12px;font:15px Inter,system-ui}'+
+  '.pgx-er{min-height:18px;font-size:12.5px;color:#c0392b;margin-top:8px}.pgx-ck{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;color:#44554f}';
+  document.head.appendChild(css);
+
+  let S=null;
+  try{S=JSON.parse(localStorage.getItem('hz_pg')||'null');if(S&&S.exp<Date.now())S=null}catch(e){S=null}
+  const save=()=>{try{S?localStorage.setItem('hz_pg',JSON.stringify(S)):localStorage.removeItem('hz_pg')}catch(e){}};
+  let OV=null,TAB='jadwal',DATA=null;
+  const close=()=>{if(OV){OV.remove();OV=null}};
+  const ov=()=>{close();OV=document.createElement('div');OV.className='pgx';document.body.appendChild(OV);return OV};
+
+  function login(){
+    const o=ov();
+    o.innerHTML='<div class="pgx-lg"><h3>Opsi pengembang</h3><p>Khusus pengurus dan panitia.</p><label>Nama pengurus</label><input id="pgxN" type="text" autocomplete="off" autocapitalize="off"><label>Kata sandi</label><input id="pgxP" type="password" autocomplete="off"><div class="pgx-er" id="pgxE"></div><button class="pgx-b" id="pgxGo">Masuk</button><button class="pgx-b g" id="pgxX">Batal</button></div>';
+    G('pgxX').onclick=close;
+    G('pgxGo').onclick=async()=>{
+      const b=G('pgxGo'),e=G('pgxE');b.disabled=true;e.textContent='';
+      try{
+        const r=await bridge('pgLogin',{name:G('pgxN').value,password:G('pgxP').value});
+        if(!r||!r.ok)throw new Error((r&&r.message)||'Gagal masuk.');
+        S={t:r.token,n:r.name,exp:Date.now()+11*36e5};save();panel();
+      }catch(x){e.textContent=x.message||'Gagal masuk.';b.disabled=false}
+    };
+  }
+  async function load(){
+    const box=G('pgxBody');if(!box)return;
+    box.innerHTML='<div class="pgx-m" style="text-align:center;padding:30px">Memuat...</div>';
+    try{
+      const r=await bridge('pgData',{pgToken:S.t});
+      if(!r||!r.ok){if(r&&r.pgAuth===false){S=null;save();login();return}throw new Error((r&&r.message)||'Gagal memuat.')}
+      DATA=r;draw();
+    }catch(x){box.innerHTML='<div class="pgx-m" style="text-align:center;padding:30px">'+E(x.message)+'</div><button class="pgx-b g" id="pgxRe">Coba lagi</button>';const b=G('pgxRe');if(b)b.onclick=load}
+  }
+  function draw(){
+    const box=G('pgxBody');if(!box||!DATA)return;
+    document.querySelectorAll('.pgx-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+    if(TAB==='jadwal'){
+      const L=DATA.schedules||[];
+      box.innerHTML=L.length?L.map(s=>'<div class="pgx-it"><h5>'+E(s.title)+(s.libur?'<span class="pgx-lb">LIBUR</span>':'')+'</h5><div class="pgx-m">Hari ini'+(s.start?' · pukul '+E(s.start)+(s.end?'–'+E(s.end):''):'')+(s.speaker?' · '+E(s.speaker):'')+'</div>'+
+        (s.libur?'<button class="pgx-b g" data-pl="'+E(s.id)+'" data-on="0">Batalkan libur</button>':'<button class="pgx-b r" data-pl="'+E(s.id)+'" data-on="1">Liburkan hari ini saja</button>')+'</div>').join('')+
+        '<div class="pgx-m" style="text-align:center;margin-top:8px">Hanya berlaku hari ini. Besok jadwal kembali normal.</div>':'<div class="pgx-m" style="text-align:center;padding:30px">Tidak ada jadwal ngaji hari ini.</div>';
+    }else{
+      const L=DATA.posts||[];
+      box.innerHTML=L.length?L.map(p=>'<div class="pgx-it"><h5>'+E(p.name)+'</h5><div class="pgx-m">'+E(p.time)+'</div>'+(p.photo?'<img class="pgx-ph" src="'+E(p.photo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'')+'<div class="pgx-tx">'+E(p.text)+'</div><button class="pgx-b r" data-pd="'+E(p.id)+'">Hapus postingan</button></div>').join(''):'<div class="pgx-m" style="text-align:center;padding:30px">Belum ada postingan.</div>';
+    }
+  }
+  function panel(){
+    const o=ov();
+    o.innerHTML='<div class="pgx-bar"><b>Opsi pengembang · '+E(S.n)+'</b><span><button id="pgxOut">Keluar</button> <button id="pgxCl">Tutup</button></span></div><div class="pgx-in"><div class="pgx-tabs"><button data-t="jadwal">Jadwal hari ini</button><button data-t="post">Postingan</button></div><div id="pgxBody"></div></div>';
+    G('pgxCl').onclick=close;
+    G('pgxOut').onclick=()=>{S=null;save();close()};
+    load();
+  }
+  document.addEventListener('click',async e=>{
+    const t=e.target.closest&&e.target.closest('.pgx-tabs button');
+    if(t){TAB=t.dataset.t;draw();return}
+    const l=e.target.closest&&e.target.closest('[data-pl]');
+    if(l){
+      const on=l.dataset.on==='1',s=(DATA.schedules||[]).find(x=>String(x.id)===l.dataset.pl);
+      if(on&&!confirm('Liburkan "'+(s?s.title:'jadwal ini')+'" HARI INI saja? Besok jadwal kembali normal.'))return;
+      const notify=on&&confirm('Kirim juga notifikasi "ngaji libur" ke jamaah?\nOK = kirim, Batal = tidak kirim.');
+      l.disabled=true;
+      try{
+        const r=await bridge('pgLiburkan',{pgToken:S.t,id:l.dataset.pl,on:on,notify:notify});
+        if(!r||!r.ok){if(r&&r.pgAuth===false){S=null;save();login();return}throw new Error((r&&r.message)||'Gagal.')}
+        if(typeof loadSchedules==='function')try{loadSchedules()}catch(x){}
+        load();
+      }catch(x){alert(x.message||'Gagal.');l.disabled=false}
+      return;
+    }
+    const d=e.target.closest&&e.target.closest('[data-pd]');
+    if(d){
+      if(!confirm('Hapus postingan ini? Tindakan ini langsung berlaku.'))return;
+      d.disabled=true;
+      try{
+        const r=await bridge('pgHapusPost',{pgToken:S.t,postId:d.dataset.pd});
+        if(!r||!r.ok){if(r&&r.pgAuth===false){S=null;save();login();return}throw new Error((r&&r.message)||'Gagal.')}
+        document.dispatchEvent(new Event('hz-posted'));load();
+      }catch(x){alert(x.message||'Gagal.');d.disabled=false}
+    }
+  });
+  /* tulisan kecil di bawah Pengaturan: ketuk 3x */
+  function mount(){
+    const body=G('stBody');if(!body||G('pgxTap'))return;
+    const t=document.createElement('div');t.id='pgxTap';t.textContent='Opsi pengembang';body.appendChild(t);
+    let n=0,tm=0;
+    t.addEventListener('click',()=>{
+      n++;clearTimeout(tm);tm=setTimeout(()=>{n=0},900);
+      if(n>=3){n=0;S&&S.exp>Date.now()?panel():login()}
+    });
+  }
+  const sb=G('stBody');if(sb){new MutationObserver(mount).observe(sb,{childList:true});mount()}
 })();
 </script>
       
