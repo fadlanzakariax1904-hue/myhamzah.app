@@ -881,7 +881,9 @@ img{-webkit-user-drag:none}
 :focus:not(:focus-visible){outline:none}
 :focus-visible{outline:2px solid #C9A96A;outline-offset:2px;border-radius:8px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
+#ngTrack>.libur{position:relative;opacity:.8}
+#ngTrack>.libur::after{content:"LIBUR";position:absolute;top:8px;right:8px;z-index:3;background:#E53935;color:#fff;font:800 10px Inter,system-ui,sans-serif;letter-spacing:.08em;padding:4px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(229,57,53,.45)}
+#ngTrack>.libur{outline:2px solid #E53935;outline-offset:-2px}
 
   
 </style>
@@ -1298,7 +1300,7 @@ const SK='<div class="sk"><i class="l1"></i><i class="im"></i><i class="l2"></i>
     });
   };
   const trk=$('#ngTrack');
-  new MutationObserver(()=>{[...trk.children].forEach(c=>c.classList.toggle('live',/sedang berlangsung/i.test(c.textContent)))}).observe(trk,{childList:true});
+  new MutationObserver(()=>{[...trk.children].forEach(c=>(c.classList.toggle('live',/sedang berlangsung/i.test(c.textContent)),c.classList.toggle('libur',/LIBUR ·/.test(c.textContent))))}).observe(trk,{childList:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof loadSchedules==='function')loadSchedules()});
 })();
 
