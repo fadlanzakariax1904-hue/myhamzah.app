@@ -2836,6 +2836,71 @@ setTimeout(function(){loadReactions()},6000);
   const sb=G('stBody');if(sb){new MutationObserver(mount).observe(sb,{childList:true});mount()}
 })();
 </script>
-      
+
+<script>
+/* ===== PROFIL DARI AKUN (script baru di index.html, sebelum </body>) =====
+   - "Saya adalah" otomatis dari akun yang login (santri / orang tua / alumni / tamu), tidak bisa diubah
+   - Sapaan tetap bisa diedit
+   - Santri: foto profil otomatis memakai foto kartu tanda santri */
+;(function(){
+  const G=id=>document.getElementById(id);
+  const A=()=>window.hzAcct&&hzAcct();
+  const LBL={ortu:'Orang tua santri',santri:'Santri',alumni:'Alumni',umum:'Tamu / umum'};
+  const css=document.createElement('style');
+  css.textContent='.st-av.lk{pointer-events:none}.st-av.lk em{display:none}';
+  document.head.appendChild(css);
+  let KP=null,busy=false;
+  function paintPhoto(){
+    if(!KP)return;
+    const b=G('acctBtn');
+    if(b){const w='url("'+KP+'")';b.style.backgroundImage=w;b.dataset.av=w;b.classList.add('photo')}
+    const av=document.querySelector('.st-av');
+    if(av){
+      av.style.backgroundImage='url("'+KP+'")';av.classList.add('lk');
+      [...av.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});
+      const d=document.querySelector('[data-a="avdel"]');if(d)d.style.display='none';
+    }
+  }
+  async function loadPhoto(){
+    const a=A();
+    if(!a||!a.user||a.user.role!=='santri')return;
+    if(KP===null){
+      let c='';try{c=localStorage.getItem('hz_kp')||''}catch(e){}
+      if(c)KP=c;
+    }
+    let done='';try{done=sessionStorage.getItem('hz_kpd')||''}catch(e){}
+    if(!done&&!busy){
+      busy=true;
+      try{
+        const r=await bridge('getMyCard',{utoken:a.token});
+        const p=r&&r.ok&&r.card&&r.card.photo;
+        if(p){KP=p;try{localStorage.setItem('hz_kp',p);localStorage.setItem('hz_av',p);localStorage.setItem('hz_kpf','1');sessionStorage.setItem('hz_kpd','1')}catch(e){}}
+      }catch(e){}
+      busy=false;
+    }
+    if(KP){try{if(localStorage.getItem('hz_av')!==KP){localStorage.setItem('hz_av',KP);localStorage.setItem('hz_kpf','1')}}catch(e){}}
+    paintPhoto();
+  }
+  function fixRole(){
+    const a=A();if(!a||!a.user)return;
+    const sel=G('stRole');if(!sel||sel.dataset.fx)return;
+    const lb=LBL[a.user.role];if(!lb)return;
+    if(![...sel.options].some(o=>o.text===lb)){const o=document.createElement('option');o.textContent=lb;sel.appendChild(o)}
+    sel.value=lb;sel.disabled=true;sel.dataset.fx='1';
+    const sp=sel.parentNode&&sel.parentNode.querySelector('span');if(sp)sp.textContent='Saya adalah (dari akun Anda)';
+    const nm=G('stName');if(nm&&!nm.value.trim())nm.value=a.user.name||'';
+  }
+  const sb=G('stBody');
+  if(sb)new MutationObserver(()=>{fixRole();loadPhoto()}).observe(sb,{childList:true});
+  document.addEventListener('hz-auth',()=>{
+    if(!A()){
+      KP=null;
+      try{if(localStorage.getItem('hz_kpf')){localStorage.removeItem('hz_av');localStorage.removeItem('hz_kp');localStorage.removeItem('hz_kpf')}sessionStorage.removeItem('hz_kpd')}catch(e){}
+    }else loadPhoto();
+  });
+  loadPhoto();
+})();
+</script>
+  
 </body>
 </html>
