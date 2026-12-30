@@ -2960,12 +2960,14 @@ setTimeout(function(){loadReactions()},6000);
       sec.addEventListener('click',go);
     }
     const sheet=document.querySelector('#v-home .sheet');if(!sheet)return false;
-    /* letakkan tepat sesudah kartu "Kehadiran saya" bila ada */
-    let hero=null;
-    for(const ch of sheet.children){if(ch!==sec&&/kehadiran saya/i.test(ch.textContent||'')&&!/halo jamaah/i.test(ch.textContent||'')){hero=ch;break}}
-    const want=hero?hero.nextElementSibling:null;
-    if(hero){if(sec.parentNode!==sheet||sec.previousElementSibling!==hero)hero.after(sec)}
-    else if(sec.parentNode!==sheet){const kh=G('khSec');kh?sheet.insertBefore(sec,kh):sheet.appendChild(sec)}
+    /* urutan: sesudah kartu "Kehadiran saya" bila ada, kalau tidak sesudah kartu "Waktu sholat berikutnya", kalau tidak sebelum deretan tombol menu */
+    const find=re=>{let best=null;for(const ch of sheet.children){if(ch===sec)continue;const t=ch.textContent||'';if(re.test(t)&&!/halo jamaah/i.test(t)&&(!best||t.length<best.textContent.length))best=ch}return best};
+    let anchor=find(/kehadiran saya/i)||find(/waktu\s+(sholat|salat)\s+berikutnya/i);
+    if(anchor){if(sec.parentNode!==sheet||sec.previousElementSibling!==anchor)anchor.after(sec)}
+    else if(sec.parentNode!==sheet){
+      const menu=find(/kiblat[\s\S]*al-?qur/i);
+      if(menu)sheet.insertBefore(sec,menu);else{const kh=G('khSec');kh?sheet.insertBefore(sec,kh):sheet.appendChild(sec)}
+    }
     return true;
   }
   function paint(){
@@ -2992,7 +2994,7 @@ setTimeout(function(){loadReactions()},6000);
     const close=()=>{o.classList.remove('on');setTimeout(()=>o.remove(),200)};
     o.querySelector('.bk').onclick=close;
     o.addEventListener('click',e=>{if(e.target===o)close()});
-    o.querySelector('.go').onclick=()=>{close();const b=G('acctBtn');if(b)setTimeout(()=>b.click(),120)};
+    o.querySelector('.go').onclick=()=>{close();setTimeout(()=>{if(typeof requireLogin==='function')requireLogin(()=>load());else{const b=G('acctBtn');if(b)b.click()}},150)};
   }
   async function load(){
     const my=++seq,a=A();
