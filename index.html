@@ -2722,7 +2722,7 @@ setTimeout(function(){loadReactions()},6000);
   '.pgx{position:fixed;inset:0;z-index:395;background:#F5F5F7;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Inter,system-ui,sans-serif;color:#1c2b26}'+
   '.pgx-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:#103B36;color:#fff}.pgx-bar b{font-size:16px}.pgx-bar button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:8px 12px;font:600 12.5px Inter,system-ui}'+
   '.pgx-in{max-width:520px;margin:auto;padding:16px 14px 40px}'+
-  '.pgx-tabs{display:flex;gap:6px;margin-bottom:14px}.pgx-tabs button{flex:1;padding:11px;border:0;border-radius:12px;background:#e6ece9;color:#44554f;font:600 13.5px Inter,system-ui}.pgx-tabs button.on{background:#103B36;color:#fff}'+
+  '.pgx-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.pgx-tabs button{flex:1 1 44%;padding:11px;border:0;border-radius:12px;background:#e6ece9;color:#44554f;font:600 13.5px Inter,system-ui}.pgx-tabs button.on{background:#103B36;color:#fff}'+
   '.pgx-it{background:#fff;border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.pgx-it h5{margin:0 0 3px;font-size:14.5px}.pgx-m{font-size:12px;color:#6b7a75;line-height:1.5}'+
   '.pgx-b{margin-top:10px;width:100%;padding:11px;border:0;border-radius:11px;background:#103B36;color:#fff;font:600 13.5px Inter,system-ui}.pgx-b.r{background:#c0392b}.pgx-b.g{background:#e6ece9;color:#103B36}.pgx-b:disabled{opacity:.55}'+
   '.pgx-ph{width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin:8px 0 2px;display:block}.pgx-tx{font-size:13.5px;margin-top:6px;word-break:break-word;white-space:pre-line}'+
@@ -2770,6 +2770,9 @@ setTimeout(function(){loadReactions()},6000);
       box.innerHTML=L.length?L.map(s=>'<div class="pgx-it"><h5>'+E(s.title)+(s.libur?'<span class="pgx-lb">LIBUR</span>':'')+'</h5><div class="pgx-m">Hari ini'+(s.start?' · pukul '+E(s.start)+(s.end?'–'+E(s.end):''):'')+(s.speaker?' · '+E(s.speaker):'')+'</div>'+
         (s.libur?'<button class="pgx-b g" data-pl="'+E(s.k)+'" data-on="0">Batalkan libur</button>':'<button class="pgx-b r" data-pl="'+E(s.k)+'" data-on="1">Liburkan hari ini saja</button>')+'</div>').join('')+
         '<div class="pgx-m" style="text-align:center;margin-top:8px">Hanya berlaku hari ini. Besok jadwal kembali normal.</div>':'<div class="pgx-m" style="text-align:center;padding:30px">Tidak ada jadwal ngaji hari ini.</div>';
+    }else if(TAB==='dok'){
+      box.innerHTML='<div class="pgx-it"><h5>Tombol dokumentasi di beranda</h5><div class="pgx-m">Tampil di beranda sebagai kartu. Tautan hanya terbuka untuk yang sudah login.</div><div class="pgx-m" id="pgxDL" style="margin-top:10px">Memuat...</div></div>';
+      dokLoad();
     }else if(TAB==='info'){
       box.innerHTML='<div class="pgx-it"><h5>Kirim pengumuman</h5><div class="pgx-m">Masuk sebagai notifikasi ke semua jamaah yang sudah mengaktifkannya.</div><div class="pgx-lg" style="margin:8px 0 0;padding:0;box-shadow:none"><label>Judul (maks 80 huruf)</label><input id="pgxIT" maxlength="80"><label>Isi (maks 240 huruf)</label><input id="pgxIB" maxlength="240"></div><div class="pgx-er" id="pgxIE"></div><button class="pgx-b" id="pgxIS">Kirim sekarang</button></div>';
     }else{
@@ -2777,9 +2780,22 @@ setTimeout(function(){loadReactions()},6000);
       box.innerHTML=L.length?L.map(p=>'<div class="pgx-it"><h5>'+E(p.name)+'</h5><div class="pgx-m">'+E(p.time)+'</div>'+(p.photo?'<img class="pgx-ph" src="'+E(p.photo)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'')+'<div class="pgx-tx">'+E(p.text)+'</div><button class="pgx-b r" data-pd="'+E(p.id)+'">Hapus postingan</button></div>').join(''):'<div class="pgx-m" style="text-align:center;padding:30px">Belum ada postingan.</div>';
     }
   }
+  async function dokLoad(){
+    const w=G('pgxDL');if(!w)return;
+    try{
+      const r=await bridge('pgDokGet',{pgToken:S.t});
+      if(!r||!r.ok){if(r&&r.pgAuth===false){S=null;save();login();return}throw new Error((r&&r.message)||'Gagal memuat.')}
+      const d=r.dok||{};
+      w.innerHTML='<div class="pgx-lg" style="margin:0;padding:0;box-shadow:none;max-width:none"><label style="display:flex;align-items:center;gap:10px;font-size:14px;color:#1c2b26"><input type="checkbox" id="pgxDA" style="width:22px;height:22px"'+(d.aktif?' checked':'')+'> Fitur aktif (tampil di beranda)</label>'+
+        '<label>Judul header (nama tombol)</label><input id="pgxDJ" maxlength="80" value="'+E(d.judul)+'" placeholder="Dokumentasi Ziarah Luar Kota 2026">'+
+        '<label>Tulisan di bawah header</label><input id="pgxDS" maxlength="160" value="'+E(d.sub)+'" placeholder="Foto &amp; video perjalanan ziarah">'+
+        '<label>Tautan (Google Drive)</label><input id="pgxDK" type="url" inputmode="url" value="'+E(d.link)+'" placeholder="https://drive.google.com/..."></div>'+
+        '<div class="pgx-er" id="pgxDE"></div><button class="pgx-b" id="pgxDSv">Simpan</button>';
+    }catch(x){w.textContent=x.message||'Gagal memuat.'}
+  }
   function panel(){
     const o=ov();
-    o.innerHTML='<div class="pgx-bar"><b>Opsi pengembang · '+E(S.n)+'</b><button id="pgxCl" aria-label="Kembali ke beranda" style="padding:8px 11px;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button></div><div class="pgx-in"><div class="pgx-tabs"><button data-t="jadwal">Jadwal hari ini</button><button data-t="post">Postingan</button><button data-t="info">Pengumuman</button></div><div id="pgxBody"></div></div>';
+    o.innerHTML='<div class="pgx-bar"><b>Opsi pengembang · '+E(S.n)+'</b><button id="pgxCl" aria-label="Kembali ke beranda" style="padding:8px 11px;line-height:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button></div><div class="pgx-in"><div class="pgx-tabs"><button data-t="jadwal">Jadwal hari ini</button><button data-t="post">Postingan</button><button data-t="info">Pengumuman</button><button data-t="dok">Dokumentasi</button></div><div id="pgxBody"></div></div>';
     G('pgxCl').onclick=close;
     load();
   }
@@ -2799,6 +2815,15 @@ setTimeout(function(){loadReactions()},6000);
         load();
       }catch(x){alert(x.message||'Gagal.');l.disabled=false}
       return;
+    }
+    if(e.target&&e.target.id==='pgxDSv'){
+      const b=e.target,er=G('pgxDE');er.style.color='#c0392b';er.textContent='';b.disabled=true;
+      try{
+        const r=await bridge('pgDokSet',{pgToken:S.t,aktif:G('pgxDA').checked,judul:G('pgxDJ').value,sub:G('pgxDS').value,link:G('pgxDK').value});
+        if(!r||!r.ok){if(r&&r.pgAuth===false){S=null;save();login();return}throw new Error((r&&r.message)||'Gagal.')}
+        er.style.color='#1e7a4a';er.textContent='Tersimpan.';document.dispatchEvent(new Event('hz-dok'));
+      }catch(x){er.textContent=x.message||'Gagal.'}
+      b.disabled=false;return;
     }
     if(e.target&&e.target.id==='pgxIS'){
       const b=e.target,er=G('pgxIE');er.style.color='#c0392b';er.textContent='';
@@ -2901,6 +2926,67 @@ setTimeout(function(){loadReactions()},6000);
   loadPhoto();
 })();
 </script>
-  
+
+<script>
+/* ===== KARTU DOKUMENTASI DI BERANDA (script baru di index.html, sebelum </body>) ===== */
+;(function(){
+  const G=id=>document.getElementById(id);
+  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const A=()=>window.hzAcct&&hzAcct();
+  const css=document.createElement('style');
+  css.textContent='#dkSec{padding:0 16px;margin:14px 0}#dkSec[hidden]{display:none}'+
+  '.dk-c{display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;border:0;text-align:left;cursor:pointer;color:#fff;border-radius:20px;padding:16px;background:linear-gradient(135deg,#0F3D36 0%,#1F6B5A 100%);box-shadow:0 8px 22px rgba(16,59,54,.22);font-family:inherit;-webkit-tap-highlight-color:transparent}'+
+  '.dk-i{flex:none;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center}'+
+  '.dk-t{flex:1;min-width:0}.dk-l{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#E5C98B;text-transform:uppercase}'+
+  '.dk-h{font-size:16.5px;font-weight:800;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.dk-s{font-size:12.5px;line-height:1.4;opacity:.82;margin-top:3px;overflow-wrap:anywhere}'+
+  '.dk-b{flex:none;background:#C9A96A;color:#2b2415;font-weight:800;font-size:12px;border-radius:99px;padding:8px 14px;letter-spacing:.02em}';
+  document.head.appendChild(css);
+  let sec=null,CFG=null,seq=0;
+  function ensure(){
+    if(!sec){
+      sec=document.createElement('section');sec.id='dkSec';sec.hidden=true;
+      sec.addEventListener('click',go);
+    }
+    const sheet=document.querySelector('#v-home .sheet');if(!sheet)return false;
+    /* letakkan tepat sesudah kartu "Kehadiran saya" bila ada */
+    let hero=null;
+    for(const ch of sheet.children){if(ch!==sec&&/kehadiran saya/i.test(ch.textContent||'')&&!/halo jamaah/i.test(ch.textContent||'')){hero=ch;break}}
+    const want=hero?hero.nextElementSibling:null;
+    if(hero){if(sec.parentNode!==sheet||sec.previousElementSibling!==hero)hero.after(sec)}
+    else if(sec.parentNode!==sheet){const kh=G('khSec');kh?sheet.insertBefore(sec,kh):sheet.appendChild(sec)}
+    return true;
+  }
+  function paint(){
+    if(!ensure())return;
+    if(!CFG||!CFG.aktif){sec.hidden=true;return}
+    const login=!!CFG.login;
+    sec.hidden=false;
+    sec.innerHTML='<button class="dk-c" type="button" data-dk="1"><span class="dk-i"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="m21 16-5-5L7 19"/></svg></span>'+
+      '<span class="dk-t"><div class="dk-l">Dokumentasi</div><div class="dk-h">'+E(CFG.judul)+'</div><div class="dk-s">'+
+      (login?E(CFG.sub||'Ketuk untuk membuka foto dan video.'):'Silakan login terlebih dahulu untuk mengakses '+E(CFG.judul)+'.')+'</div></span>'+
+      '<span class="dk-b">'+(login?'Buka':'Masuk')+'</span></button>';
+  }
+  function go(e){
+    if(!e.target.closest('[data-dk]'))return;
+    if(CFG&&CFG.login&&CFG.link){window.open(CFG.link,'_blank','noopener');return}
+    const b=G('acctBtn');if(b)b.click();   /* belum login: buka layar masuk */
+  }
+  async function load(){
+    const my=++seq,a=A();
+    try{
+      const r=await bridge('getDokumentasi',{utoken:a&&a.token?a.token:''});
+      if(my!==seq)return;
+      CFG=r&&r.ok?r:null;
+    }catch(e){if(my!==seq)return}
+    paint();
+  }
+  document.addEventListener('hz-auth',()=>{CFG=CFG&&Object.assign({},CFG,{login:false,link:''});paint();load()});
+  document.addEventListener('hz-dok',load);
+  const sheet=document.querySelector('#v-home .sheet');
+  if(sheet)new MutationObserver(()=>{if(CFG&&CFG.aktif)ensure()}).observe(sheet,{childList:true});
+  load();
+})();
+</script>
+    
 </body>
 </html>
