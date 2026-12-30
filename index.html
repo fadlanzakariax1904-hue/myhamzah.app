@@ -3012,6 +3012,167 @@ setTimeout(function(){loadReactions()},6000);
   load();
 })();
 </script>
-    
+
+<script>
+/* ===== POSTER PROMOSI DOKUMENTASI (script baru di index.html, sebelum </body>) =====
+   Tombol muncul di Opsi pengembang > tab Dokumentasi. Hasil: gambar PNG Story (1080x1920) atau Feed (1080x1350). */
+;(function(){
+  const G=id=>document.getElementById(id);
+  const FONT_CSS='https://fonts.googleapis.com/css2?family=Inter:wght@500;600;800;900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&display=swap';
+  let fontsReq=false;
+  async function fonts(){
+    if(!fontsReq){fontsReq=true;try{const l=document.createElement('link');l.rel='stylesheet';l.href=FONT_CSS;document.head.appendChild(l)}catch(e){}}
+    const wait=p=>Promise.race([p,new Promise(r=>setTimeout(r,3500))]);
+    try{await wait(Promise.all(['900 80px Inter','600 40px Inter','700 40px "Libre Baskerville"','italic 400 30px "Libre Baskerville"','600 60px Caveat'].map(f=>document.fonts.load(f))))}catch(e){}
+  }
+  const SANS='Inter,"Helvetica Neue",Arial,sans-serif',SERIF='"Libre Baskerville",Georgia,"Times New Roman",serif',HAND='Caveat,"Brush Script MT",cursive';
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function spaced(ctx,t,cx,y,gap,align){
+    const cs=[...t],w=cs.map(c=>ctx.measureText(c).width),tot=w.reduce((a,b)=>a+b,0)+gap*(cs.length-1);
+    let x=align==='left'?cx:cx-tot/2;const pos=[];ctx.textAlign='left';
+    cs.forEach((c,i)=>{pos.push(x);ctx.fillText(c,x,y);x+=w[i]+gap});
+    return{pos,w,x0:align==='left'?cx:cx-tot/2,tot};
+  }
+  function spW(ctx,t,gap){const cs=[...t];return cs.reduce((a,c)=>a+ctx.measureText(c).width,0)+gap*(cs.length-1)}
+  function wrap(ctx,t,maxW){
+    const out=[];let line='';
+    t.split(/\s+/).filter(Boolean).forEach(w=>{const n=line?line+' '+w:w;if(ctx.measureText(n).width>maxW&&line){out.push(line);line=w}else line=n});
+    if(line)out.push(line);return out;
+  }
+  function background(ctx,W,H){
+    const r=rng(7),g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#14553F');g.addColorStop(.5,'#0F4634');g.addColorStop(1,'#0B3A2C');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<90;i++){
+      const cx=r()*W,cy=r()*H,rad=140+r()*460,n=4+Math.floor(r()*3),a=.02+r()*.06,light=r()>.5;
+      ctx.beginPath();
+      for(let k=0;k<n;k++){const an=k/n*6.283+r()*.8,rr=rad*(.55+r()*.6);ctx[k?'lineTo':'moveTo'](cx+Math.cos(an)*rr,cy+Math.sin(an)*rr)}
+      ctx.closePath();ctx.fillStyle=light?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a*1.3+')';ctx.fill();
+    }
+    for(let i=0;i<26;i++){
+      const x=r()*W,y=r()*H,an=r()*3.14,len=300+r()*700;
+      const dx=Math.cos(an)*len,dy=Math.sin(an)*len;
+      ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+      ctx.strokeStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.moveTo(x+2,y+2);ctx.lineTo(x+dx+2,y+dy+2);ctx.stroke();
+    }
+    grain(ctx,0,0,W,H,.07,3);
+  }
+  function grain(ctx,x,y,w,h,a,seed){
+    const c=document.createElement('canvas');c.width=c.height=220;const k=c.getContext('2d'),d=k.createImageData(220,220),r=rng(seed);
+    for(let i=0;i<d.data.length;i+=4){const v=r()>.5?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=r()*255*a}
+    k.putImageData(d,0,0);ctx.save();ctx.fillStyle=ctx.createPattern(c,'repeat');ctx.fillRect(x,y,w,h);ctx.restore();
+  }
+  function paper(ctx,x,y,w,h){
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=50;ctx.shadowOffsetY=24;ctx.fillStyle='#EBE1CB';ctx.fillRect(x,y,w,h);ctx.restore();
+    const r=rng(21);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    for(let i=0;i<900;i++){const px=x+r()*w,py=y+r()*h,l=4+r()*10,an=r()*6.28;ctx.strokeStyle='rgba(140,108,60,'+(.06+r()*.14)+')';ctx.lineWidth=1+r()*1.2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(an)*l,py+Math.sin(an)*l);ctx.stroke()}
+    grain(ctx,x,y,w,h,.10,5);ctx.restore();
+  }
+  function tape(ctx,cx,cy){
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(-.05);
+    const w=330,h=118,z=7;ctx.beginPath();
+    ctx.moveTo(-w/2,-h/2);for(let i=0;i<=z;i++){ctx.lineTo(i%2?-w/2+10:-w/2-4,-h/2+h*i/z)}
+    ctx.lineTo(-w/2,h/2);ctx.lineTo(w/2,h/2);
+    for(let i=z;i>=0;i--){ctx.lineTo(i%2?w/2-10:w/2+4,-h/2+h*i/z)}
+    ctx.closePath();
+    const g=ctx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'rgba(190,60,44,.94)');g.addColorStop(1,'rgba(150,36,28,.94)');
+    ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=14;ctx.shadowOffsetY=6;ctx.fillStyle=g;ctx.fill();ctx.shadowColor='transparent';
+    ctx.clip();ctx.lineWidth=3;
+    [[-60,-60,40,60],[10,-60,70,10],[-10,0,60,60]].forEach(a=>{ctx.strokeStyle='rgba(255,210,190,.28)';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3]);ctx.stroke();ctx.strokeStyle='rgba(90,10,5,.25)';ctx.beginPath();ctx.moveTo(a[0]+4,a[1]);ctx.lineTo(a[2]+4,a[3]);ctx.stroke()});
+    ctx.restore();
+  }
+  function loadImg(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
+
+  async function make(o){
+    await fonts();
+    const story=o.format!=='feed',W=1080,H=story?1920:1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const ctx=cv.getContext('2d');background(ctx,W,H);
+    const cw=840,cx=W/2,ct=story?330:120,ch=story?800:780,cl=cx-cw/2;
+    paper(ctx,cl,ct,cw,ch);tape(ctx,cx,ct+4);
+    const ry=ct+ch*.66,judul=String(o.judul||'Dokumentasi').toUpperCase().trim(),sub=String(o.sub||'').trim();
+    /* blok atas */
+    const top=ct+120,bottom=ry-92,maxW=cw-110;
+    let s=132,lines;
+    for(;s>=44;s-=4){ctx.font='900 '+s+'px '+SANS;lines=wrap(ctx,judul,maxW);const widest=Math.max(...lines.map(l=>ctx.measureText(l).width));
+      if(lines.length<=3&&widest<=maxW&&top+62+lines.length*s*.98+84<=bottom)break}
+    ctx.fillStyle='#14110D';ctx.textBaseline='alphabetic';
+    const blockH=62+lines.length*s*.98+70,y0=Math.max(top,top+(bottom-top-blockH)/2);
+    ctx.font='600 34px '+SANS;spaced(ctx,'SEKARANG',cx,y0+30,10,'center');
+    ctx.font='900 '+s+'px '+SANS;
+    lines.forEach((l,i)=>{ctx.textAlign='center';ctx.fillText(l,cx,y0+62+s*.86+i*s*.98)});
+    const st='bisa diunduh di aplikasi My Hamza';let hs=66;ctx.font='600 '+hs+'px '+HAND;while(ctx.measureText(st).width>cw-100&&hs>30){hs-=2;ctx.font='600 '+hs+'px '+HAND}
+    ctx.textAlign='center';ctx.fillStyle='#14110D';
+    ctx.fillText(st,cx,y0+62+s*.86+(lines.length-1)*s*.98+70);
+    /* pita merah */
+    ctx.save();ctx.translate(cx,ry);ctx.rotate(-.055);
+    ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=22;ctx.shadowOffsetY=10;ctx.fillStyle='#8E0E12';ctx.fillRect(-W,-62,W*2,124);ctx.shadowColor='transparent';
+    ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(-W,-62,W*2,5);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(-W,57,W*2,5);
+    const rt='BUKA LINK DI BAWAH UNTUK MASUK';let rs=56;ctx.font='800 '+rs+'px '+SANS;
+    while(spW(ctx,rt,6)>cw+60&&rs>30){rs--;ctx.font='800 '+rs+'px '+SANS}
+    ctx.fillStyle='#F7EBD3';const sp=spaced(ctx,rt,0,rs*.36,6,'center'),i0=rt.indexOf('LINK'),i1=rt.indexOf('BAWAH')+4;
+    ctx.fillRect(sp.pos[i0],rs*.36+10,sp.pos[i1]+sp.w[i1]-sp.pos[i0],5);
+    ctx.restore();
+    /* blok bawah */
+    ctx.fillStyle='#14110D';ctx.textAlign='center';
+    ctx.font='700 44px '+SERIF;spaced(ctx,'MY HAMZA APP',cx,ry+150,5,'center');
+    if(sub){ctx.font='italic 400 30px '+SERIF;wrap(ctx,sub,cw-140).slice(0,2).forEach((l,i)=>{ctx.textAlign='center';ctx.fillText(l,cx,ry+205+i*42)})}
+    /* ruang kosong sticker link */
+    const ly=ct+ch+70,lh=(story?330:200),lw=700;
+    if(o.guide){ctx.save();ctx.setLineDash([16,12]);ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.roundRect?ctx.roundRect(cx-lw/2,ly,lw,lh,40):ctx.rect(cx-lw/2,ly,lw,lh);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='600 30px '+SANS;ctx.textAlign='center';ctx.fillText('tempel sticker link di sini',cx,ly+lh/2+10);ctx.restore()}
+    /* merek */
+    const by=H-(story?250:78),logo=await loadImg(o.logo||'/icons/icon-192.png');
+    ctx.fillStyle='rgba(247,235,211,.92)';ctx.font='600 24px '+SANS;
+    const bt='MAJELIS ASY-SYIFAA WAL MARZUUQIYYAH',bw=spW(ctx,bt,5);
+    const lx=cx-(bw+(logo?78:0))/2;
+    if(logo){ctx.save();ctx.beginPath();ctx.arc(lx+30,by,30,0,6.283);ctx.closePath();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(lx,by-30,60,60);ctx.drawImage(logo,lx,by-30,60,60);ctx.restore()}
+    ctx.fillStyle='rgba(247,235,211,.92)';ctx.font='600 24px '+SANS;spaced(ctx,bt,lx+(logo?78:0),by+8,5,'left');
+    return cv;
+  }
+  window.hzPoster={make};
+
+  /* ---- antarmuka di Opsi pengembang ---- */
+  const css=document.createElement('style');
+  css.textContent='.pgpo-ov{position:fixed;inset:0;z-index:430;background:rgba(8,20,17,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;font-family:Inter,system-ui,sans-serif}'+
+  '.pgpo-ov img{max-width:100%;max-height:calc(100vh - 150px);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#0f4634}'+
+  '.pgpo-r{display:flex;gap:8px;width:100%;max-width:420px}.pgpo-r button,.pgpo-r a{flex:1;text-align:center;text-decoration:none;box-sizing:border-box;border:0;border-radius:13px;padding:13px 8px;font:700 14px Inter,system-ui;background:#fff;color:#103B36}.pgpo-r .p{background:#103B36;color:#fff;border:1px solid rgba(255,255,255,.25)}'+
+  '.pgpo-m{color:#fff;font-size:13px;opacity:.85;text-align:center}';
+  document.head.appendChild(css);
+
+  function mountUI(){
+    const sv=G('pgxDSv');if(!sv||G('pgxPo'))return;
+    const d=document.createElement('div');d.className='pgx-it';d.id='pgxPo';d.style.marginTop='14px';
+    d.innerHTML='<h5>Poster promosi Instagram</h5><div class="pgx-m">Dibuat dari judul dan tulisan di atas. Ada ruang kosong untuk sticker link.</div>'+
+      '<label class="pgx-ck" style="margin-top:10px"><input type="checkbox" id="pgxPoG" style="width:20px;height:20px"> Tampilkan bingkai penanda ruang sticker</label>'+
+      '<button class="pgx-b" id="pgxPoS" type="button">Buat poster Story (9:16)</button><button class="pgx-b g" id="pgxPoF" type="button">Buat poster Feed (4:5)</button><div class="pgx-er" id="pgxPoE"></div>';
+    sv.after(d);
+  }
+  async function show(format){
+    const e=G('pgxPoE');e.style.color='#c0392b';e.textContent='';
+    const judul=(G('pgxDJ')||{}).value||'',sub=(G('pgxDS')||{}).value||'';
+    if(!judul.trim()){e.textContent='Isi judul header dulu.';return}
+    const btns=[G('pgxPoS'),G('pgxPoF')];btns.forEach(b=>b&&(b.disabled=true));e.style.color='#6b7a75';e.textContent='Membuat poster...';
+    try{
+      const cv=await make({judul,sub,format,guide:!!(G('pgxPoG')&&G('pgxPoG').checked)});
+      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      const url=URL.createObjectURL(blob),name='dokumentasi-my-hamza-'+(format==='feed'?'feed':'story')+'.png';
+      const file=new File([blob],name,{type:'image/png'});
+      const o=document.createElement('div');o.className='pgpo-ov';
+      const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+      o.innerHTML='<img src="'+url+'" alt="Poster"><div class="pgpo-m">Tempel sticker link di ruang kosong saat memposting.</div><div class="pgpo-r">'+(canShare?'<button class="p" data-s>Bagikan</button>':'')+'<a data-d href="'+url+'" download="'+name+'">Unduh PNG</a><button data-c>Tutup</button></div>';
+      document.body.appendChild(o);
+      const close=()=>{o.remove();setTimeout(()=>URL.revokeObjectURL(url),500)};
+      o.querySelector('[data-c]').onclick=close;
+      const s=o.querySelector('[data-s]');if(s)s.onclick=async()=>{try{await navigator.share({files:[file],title:judul})}catch(x){}};
+      e.textContent='';
+    }catch(x){e.style.color='#c0392b';e.textContent='Gagal membuat poster. Coba lagi.'}
+    btns.forEach(b=>b&&(b.disabled=false));
+  }
+  document.addEventListener('click',e=>{
+    if(e.target&&e.target.id==='pgxPoS')show('story');
+    else if(e.target&&e.target.id==='pgxPoF')show('feed');
+  });
+  new MutationObserver(mountUI).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+        
 </body>
 </html>
