@@ -2941,12 +2941,17 @@ setTimeout(function(){loadReactions()},6000);
   const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const A=()=>window.hzAcct&&hzAcct();
   const css=document.createElement('style');
-  css.textContent='#dkSec{padding:0 16px;margin:14px 0}#dkSec[hidden]{display:none}'+
-  '.dk-c{display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;border:0;text-align:left;cursor:pointer;color:#fff;border-radius:20px;padding:16px;background:linear-gradient(135deg,#0F3D36 0%,#1F6B5A 100%);box-shadow:0 8px 22px rgba(16,59,54,.22);font-family:inherit;-webkit-tap-highlight-color:transparent}'+
-  '.dk-i{flex:none;width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center}'+
-  '.dk-t{flex:1;min-width:0}.dk-l{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#E5C98B;text-transform:uppercase}'+
-  '.dk-h{font-size:16.5px;font-weight:800;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.dk-s{font-size:12.5px;line-height:1.4;opacity:.82;margin-top:3px;overflow-wrap:anywhere}'+
-  '.dk-b{flex:none;background:#C9A96A;color:#2b2415;font-weight:800;font-size:12px;border-radius:99px;padding:8px 14px;letter-spacing:.02em}';
+  css.textContent='#dkSec{padding:0;margin:12px 0}#dkSec[hidden]{display:none}'+
+  '.dk-c{display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;border:0;text-align:left;cursor:pointer;color:#fff;border-radius:22px;padding:15px 16px;background:linear-gradient(135deg,#0F3D36 0%,#1F6B5A 100%);box-shadow:0 8px 22px rgba(16,59,54,.22);font-family:inherit;-webkit-tap-highlight-color:transparent}'+
+  '.dk-i{flex:none;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center}'+
+  '.dk-t{flex:1;min-width:0}.dk-l{font-size:10px;font-weight:700;letter-spacing:.1em;color:#E5C98B;text-transform:uppercase}'+
+  '.dk-h{font-size:15.5px;font-weight:800;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}.dk-s{font-size:12px;line-height:1.4;opacity:.82;margin-top:3px;overflow-wrap:anywhere}'+
+  '.dk-b{flex:none;background:#C9A96A;color:#2b2415;font-weight:800;font-size:11.5px;border-radius:99px;padding:6px 13px;letter-spacing:.02em}'+
+  '.dk-ov{position:fixed;inset:0;z-index:420;background:rgba(10,25,22,.55);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}.dk-ov.on{opacity:1}'+
+  '.dk-p{background:#fff;color:#1c2b26;border-radius:24px;padding:24px 20px 18px;width:100%;max-width:340px;text-align:center;font-family:inherit;transform:translateY(12px) scale(.97);transition:transform .22s cubic-bezier(.2,.8,.2,1)}.dk-ov.on .dk-p{transform:none}'+
+  '.dk-p h3{margin:0 0 6px;font-size:18px;color:#103B36}.dk-p p{margin:0 0 18px;font-size:14px;line-height:1.5;color:#52635d;overflow-wrap:anywhere}'+
+  '.dk-p button{display:block;width:100%;box-sizing:border-box;border-radius:14px;padding:14px;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+  '.dk-p .go{border:0;background:#103B36;color:#fff}.dk-p .bk{margin-top:10px;background:#fff;color:#1c2b26;border:1px solid #d8e0dc}';
   document.head.appendChild(css);
   let sec=null,CFG=null,seq=0;
   function ensure(){
@@ -2970,13 +2975,24 @@ setTimeout(function(){loadReactions()},6000);
     sec.hidden=false;
     sec.innerHTML='<button class="dk-c" type="button" data-dk="1"><span class="dk-i"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="m21 16-5-5L7 19"/></svg></span>'+
       '<span class="dk-t"><div class="dk-l">Dokumentasi</div><div class="dk-h">'+E(CFG.judul)+'</div><div class="dk-s">'+
-      (login?E(CFG.sub||'Ketuk untuk membuka foto dan video.'):'Silakan login terlebih dahulu untuk mengakses '+E(CFG.judul)+'.')+'</div></span>'+
-      '<span class="dk-b">'+(login?'Buka':'Masuk')+'</span></button>';
+      E(CFG.sub||'Ketuk untuk membuka foto dan video.')+'</div></span>'+
+      '<span class="dk-b">Buka</span></button>';
   }
   function go(e){
     if(!e.target.closest('[data-dk]'))return;
     if(CFG&&CFG.login&&CFG.link){window.open(CFG.link,'_blank','noopener');return}
-    const b=G('acctBtn');if(b)b.click();   /* belum login: buka layar masuk */
+    popup();
+  }
+  function popup(){
+    if(G('dkOv'))return;
+    const o=document.createElement('div');o.className='dk-ov';o.id='dkOv';
+    o.innerHTML='<div class="dk-p" role="dialog" aria-modal="true"><h3>Login diperlukan</h3><p>Silakan login terlebih dahulu untuk mengakses '+E(CFG?CFG.judul:'dokumentasi')+'.</p><button type="button" class="go">Login</button><button type="button" class="bk">Kembali</button></div>';
+    document.body.appendChild(o);
+    requestAnimationFrame(()=>o.classList.add('on'));
+    const close=()=>{o.classList.remove('on');setTimeout(()=>o.remove(),200)};
+    o.querySelector('.bk').onclick=close;
+    o.addEventListener('click',e=>{if(e.target===o)close()});
+    o.querySelector('.go').onclick=()=>{close();const b=G('acctBtn');if(b)setTimeout(()=>b.click(),120)};
   }
   async function load(){
     const my=++seq,a=A();
